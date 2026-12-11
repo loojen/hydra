@@ -1,0 +1,73 @@
+"""HYDRA entry point: run with `streamlit run app.py`.
+
+The sidebar (language, appearance, prototype settings) lives here so it appears
+on every page, and st.navigation gives the pages translated names.
+"""
+import streamlit as st
+
+from brand import sidebar_brand
+from hydra_core.config import load_settings
+from theme import apply_theme
+from ui import tt
+
+st.set_page_config(page_title="HYDRA | Flood Early Warning", page_icon="🌊", layout="wide")
+load_settings()  # loads .env / Streamlit secrets into the environment once
+
+# -----------------------------
+# SESSION DEFAULTS (same keys as the original app)
+# -----------------------------
+st.session_state.setdefault("language", "English")
+st.session_state.setdefault("theme", "Light")
+st.session_state.setdefault("data_mode", "live")
+st.session_state.setdefault("demo_scenario", "upstream_storm")
+
+# -----------------------------
+# NAVIGATION
+# -----------------------------
+pages = [
+    st.Page("views/Home.py", title=tt("nav_home"), icon="🌊", default=True),
+    st.Page("views/Citizen.py", title=tt("nav_citizen"), icon="📍"),
+    st.Page("views/Operator.py", title=tt("nav_operator"), icon="🛡️"),
+    st.Page("views/EOC.py", title=tt("nav_eoc"), icon="🚨"),
+]
+current = st.navigation(pages, position="sidebar")
+
+# -----------------------------
+# SIDEBAR: LANGUAGE & THEME (shared by all pages)
+# -----------------------------
+# Each choice is kept in its own session key, so it survives page changes and language switches.
+def keep(widget_key, store_key, options, fmt):
+    value = st.session_state[widget_key]
+    if value not in options:  # some Streamlit versions return the shown label instead of the value
+        value = next((o for o in options if fmt(o) == value), None)
+    if value is not None:      # a label from the other language: keep the previous choice
+        st.session_state[store_key] = value
+
+
+def choice(widget, label, options, store_key, format_func=str, **kw):
+    stored = st.session_state[store_key]
+    widget(label, options, index=options.index(stored) if stored in options else 0,
+           key=f"w_{store_key}", format_func=format_func,
+           on_change=keep, args=(f"w_{store_key}", store_key, options, format_func), **kw)
+
+
+# Sidebar labels are shown in both languages, so they never change when the language changes.
+BOTH = {
+    "Light": "Light / فاتح", "Dark": "Dark / داكن",
+    "live": "Live data / بيانات حية", "demo": "Demo / عرض توضيحي",
+    "upstream_storm": "Storm upstream / عاصفة بأعالي الوادي", "light_rain": "Light rain / أمطار خفيفة",
+    "dry": "Dry / جاف", "outage": "Data outage / انقطاع البيانات",
+}
+
+with st.sidebar:
+    st.markdown(sidebar_brand(tt("brand_sub")), unsafe_allow_html=True)
+    choice(st.selectbox, "Language / اللغة", ["English", "العربية"], "language")
+    choice(st.radio, "Appearance / المظهر", ["Light", "Dark"], "theme", format_func=BOTH.get)
+    with st.expander("Prototype settings / إعدادات النموذج", expanded=st.session_state.data_mode == "demo"):
+        choice(st.radio, "Data source / مصدر البيانات", ["live", "demo"], "data_mode", format_func=BOTH.get)
+        if st.session_state.data_mode == "demo":
+            choice(st.selectbox, "Scenario / السيناريو", ["upstream_storm", "light_rain", "dry", "outage"],
+                   "demo_scenario", format_func=BOTH.get)
+
+apply_theme()
+current.run()

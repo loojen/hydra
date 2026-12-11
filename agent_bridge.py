@@ -1,0 +1,95 @@
+"""Bridge between the pages and the agent (Suhad's agent/workflow.py).
+
+If agent/workflow.py exists, the real agent is used.
+If not yet, a clearly labelled DEMO mode lets the pages be built and tested,
+and switches to the real agent automatically once the file is added.
+"""
+from __future__ import annotations
+
+import uuid
+
+from simulation import eoc
+
+try:
+    from agent.workflow import resume_assessment as _real_resume
+    from agent.workflow import start_assessment as _real_start
+    AGENT_CONNECTED = True
+except ImportError:
+    AGENT_CONNECTED = False
+
+DEMO_RESULTS = {
+    "upstream_storm": ("Elevated Risk", ["DEMO: heavy rain forecast upstream in the next 6 hours",
+                                         "DEMO: little rain at the site itself; water can arrive under clear skies"]),
+    "light_rain": ("No Elevated Indicators", ["DEMO: light rain only, below the thresholds"]),
+    "dry": ("No Elevated Indicators", ["DEMO: no significant rain forecast"]),
+    "outage": ("Unable to Assess", ["DEMO: weather data unavailable"]),
+}
+
+
+def start(region: dict, scenario: str = "upstream_storm") -> dict:
+    """Run an assessment. region = {"name": ..., "lat": ..., "lon": ...}
+
+    Returns {"thread_id", "assessment", "status", "approval_request", "demo"}.
+    status is "waiting_approval" when the agent stopped for a human decision.
+    """
+    if AGENT_CONNECTED:
+        out = dict(_real_start(region=region))
+        out["demo"] = False
+    else:
+        out = _demo_start(region, scenario)
+    if out.get("status") == "waiting_approval":
+        # Store the request so it shows on the admin page (safe to call twice).
+        eoc.save_approval_request(out["thread_id"], out["assessment"], out.get("approval_request"))
+    return out
+
+
+def resume(thread_id: str, decision: str, reviewer: str, note: str = "") -> dict:
+    """Continue the agent after the admin's decision ('approve' or 'reject')."""
+    eoc.record_decision(thread_id, decision, reviewer, note)
+    if AGENT_CONNECTED:
+        result = _real_resume(thread_id, decision=decision, reviewer=reviewer, note=note)
+        return dict(result or {}, demo=False)
+    return _demo_resume(thread_id, decision, reviewer)
+
+
+# ---------------------------------------------------------------- demo mode
+def _demo_start(region: dict, scenario: str) -> dict:
+    level, reasons = DEMO_RESULTS.get(scenario, DEMO_RESULTS["upstream_storm"])
+    quality = "unavailable" if level == "Unable to Assess" else "ok"
+    assessment = {
+        "region": region,
+        "risk_level": level,
+        "reasons": reasons,
+        "sources": ["DEMO (simulated data, agent not connected yet)"],
+        "time": eoc.now(),
+        "data_quality": quality,
+    }
+    elevated = eoc.normalize_risk_level(level) == "ELEVATED"
+    return {
+        "thread_id": f"demo-{uuid.uuid4().hex[:8]}",
+        "assessment": assessment,
+        "status": "waiting_approval" if elevated else "done",
+        "approval_request": {
+            "proposed_action": "send_report_to_eoc",
+            "message": f"DEMO: send a flood risk report for {region.get('name')} to the EOC.",
+        } if elevated else None,
+        "demo": True,
+    }
+
+
+def _demo_resume(thread_id: str, decision: str, reviewer: str) -> dict:
+    if decision != "approve":
+        return {"status": "rejected", "report_id": None, "demo": True}
+    request = next((p for p in _all_requests() if p["thread_id"] == thread_id), None)
+    if request is None:
+        return {"status": "error", "report_id": None, "demo": True}
+    report = {**request["assessment"], "thread_id": thread_id, "decision": "approve",
+              "reviewer": reviewer, "decided_at": eoc.now(), "action": "send_report_to_eoc"}
+    return {"status": "sent", "report_id": eoc.send_to_eoc(report), "demo": True}
+
+
+def _all_requests() -> list[dict]:
+    import json
+    with eoc._connect() as conn:
+        rows = conn.execute("SELECT thread_id, request_json FROM approvals").fetchall()
+    return [dict(thread_id=r["thread_id"], **json.loads(r["request_json"])) for r in rows]
