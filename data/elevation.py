@@ -1,9 +1,9 @@
 import math
 
 try:
-    from .weather import fetch_with_cache, get_json
+    from .weather import MET_HEADERS, MET_URL, fetch_with_cache, get_json
 except ImportError:
-    from weather import fetch_with_cache, get_json
+    from weather import MET_HEADERS, MET_URL, fetch_with_cache, get_json
 
 URL = "https://api.open-meteo.com/v1/elevation"
 OFFSET_M = 500
@@ -18,6 +18,32 @@ def surrounding_points(lat, lon):
 
 
 def _fetch_elevation(lat, lon):
+    """Open-Meteo first; if it refuses (busy, down), the height MET Norway gives with its forecast."""
+    try:
+        return _fetch_elevation_open_meteo(lat, lon)
+    except ValueError:
+        raise                      # Open-Meteo answered but the data is bad: report it
+    except Exception as first_error:
+        try:
+            return _fetch_elevation_met(lat, lon)
+        except Exception as second_error:
+            raise RuntimeError(f"Open-Meteo: {first_error}; MET Norway: {second_error}") from second_error
+
+
+def _fetch_elevation_met(lat, lon):
+    data = get_json(MET_URL, {"lat": f"{lat:.4f}", "lon": f"{lon:.4f}"}, MET_HEADERS)
+    coords = (data.get("geometry") or {}).get("coordinates") or []
+    height = coords[2] if len(coords) > 2 else None   # [lon, lat, height in metres]
+    if not isinstance(height, (int, float)) or isinstance(height, bool) or not math.isfinite(height):
+        raise ValueError("incomplete_elevation_data")
+    return {
+        "elevation_m": height,
+        "below_surroundings_m": None,      # MET Norway gives one point only
+        "source": "MET Norway terrain height (api.met.no, CC BY 4.0)",
+    }
+
+
+def _fetch_elevation_open_meteo(lat, lon):
     points = surrounding_points(lat, lon)
     data = get_json(URL, {
         "latitude": ",".join(f"{p[0]:.6f}" for p in points),
