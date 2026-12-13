@@ -1,6 +1,7 @@
-"""Bridge between the pages and the agent (Suhad's agent/workflow.py).
+"""Bridge between the pages and the agent (agent/workflow.py).
 
-If agent/workflow.py exists, the real agent is used.
+If agent/workflow.py exists, the real agent is used. It must provide
+start_run / resume_run (the older names start_assessment / resume_assessment also work).
 If not yet, a clearly labelled DEMO mode lets the pages be built and tested,
 and switches to the real agent automatically once the file is added.
 """
@@ -11,11 +12,16 @@ import uuid
 from simulation import eoc
 
 try:
-    from agent.workflow import resume_assessment as _real_resume
-    from agent.workflow import start_assessment as _real_start
+    from agent.workflow import resume_run as _real_resume
+    from agent.workflow import start_run as _real_start
     AGENT_CONNECTED = True
 except ImportError:
-    AGENT_CONNECTED = False
+    try:  # older names
+        from agent.workflow import resume_assessment as _real_resume
+        from agent.workflow import start_assessment as _real_start
+        AGENT_CONNECTED = True
+    except ImportError:
+        AGENT_CONNECTED = False
 
 DEMO_RESULTS = {
     "upstream_storm": ("Elevated Risk", ["DEMO: heavy rain forecast upstream in the next 6 hours",
