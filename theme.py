@@ -48,6 +48,26 @@ def apply_theme():
     font = "Alexandria" if arabic else "Inter"
     direction = "rtl" if arabic else "ltr"
     align = "right" if arabic else "left"
+
+    # Dark mode: Streamlit's own message boxes and plain buttons stay light, so their light text vanished.
+    DARK_FIXES = f"""
+    [data-testid="stAlertContainer"] {{ background-color: {p['card']} !important; border: 1px solid {p['border']};
+                                        border-inline-start: 5px solid {ACCENT}; }}
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {{ border-inline-start-color: {p['elev_fg']}; }}
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {{ border-inline-start-color: #F87171; }}
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{ border-inline-start-color: #34D399; }}
+    [data-testid="stAlertContainer"] *, [data-testid="stAlertContainer"] p {{ color: {p['text']} !important; }}
+    .stButton button[data-testid="stBaseButton-secondary"], .stDownloadButton button,
+    [data-testid="stBaseButton-secondaryFormSubmit"] {{ background-color: {p['card']} !important; color: {p['text']} !important; }}
+    .stButton button[data-testid="stBaseButton-secondary"] *, .stDownloadButton button * {{ color: {p['text']} !important; }}
+    .stButton button[data-testid="stBaseButton-secondary"]:disabled {{ opacity: .55; }}
+    input::placeholder, textarea::placeholder {{ color: {p['muted']} !important; opacity: 1; }}
+    [data-baseweb="select"] [aria-hidden="true"], [data-baseweb="select"] div[class*="placeholder"] {{ color: {p['muted']} !important; }}
+    [data-testid="stCheckbox"] label p, [data-testid="stRadio"] label p {{ color: {p['text']} !important; }}
+    [data-testid="stTabs"] button p {{ color: {p['text']} !important; }}
+    [data-testid="stMetricValue"], [data-testid="stMetricLabel"] p {{ color: {p['text']} !important; }}
+    """
+
     st.markdown(f"""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap');
@@ -161,95 +181,4 @@ def apply_theme():
     /* sidebar brand */
     .brand {{ display: flex; gap: 10px; align-items: center; margin: 2px 0 6px 0; }}
     .brand-name {{ font-size: 21px; font-weight: 800; letter-spacing: 1.5px; color: {p['text']}; }}
-    .brand-sub {{ font-size: 12px; color: {p['muted']} !important; line-height: 1.4; }}
-
-    @media (prefers-reduced-motion: reduce) {{
-        .rain, .flow, .st-key-home_cta button {{ animation: none !important; transition: none !important; }}
-    }}
-
-    .page-head h1 {{ font-size: 34px; font-weight: 800; margin-bottom: 4px; }}
-    .page-head p {{ color: {p['muted']} !important; font-size: 15.5px; max-width: 860px; }}
-
-    .section-title {{ color: {p['text']}; font-size: 24px; font-weight: 700; margin: 28px 0 14px 0; }}
-
-    .info-card, .hydra-card {{
-        background: {p['card']}; border: 1px solid {ACCENT}40; border-radius: 16px;
-        padding: 22px 24px; color: {p['text']}; height: 100%;
-    }}
-    .info-card {{ min-height: 150px; }}
-    .info-card h3 {{ color: {ACCENT} !important; font-size: 19px; margin: 0 0 8px 0; }}
-    .info-card p {{ color: {p['muted']} !important; line-height: 1.7; margin: 0; }}
-    .hydra-title {{ color: {ACCENT}; font-weight: 800; }}
-
-    .step-card {{ background: {p['card']}; border: 1px solid {p['border']}; border-radius: 14px; padding: 18px; min-height: 150px; }}
-    .step-card h4 {{ color: {ACCENT} !important; font-size: 16px; margin: 0 0 6px 0; }}
-    .step-card p {{ color: {p['muted']} !important; font-size: 14px; line-height: 1.6; margin: 0; }}
-
-    .result {{ border-radius: 18px; padding: 24px 26px; margin: 10px 0 16px 0; border-inline-start: 8px solid; }}
-    .result h2 {{ margin: 0 0 6px 0; font-size: 26px; }}
-    .result p {{ margin: 0; font-size: 16px; }}
-    .result.elevated {{ background: {p['elev_bg']}; border-color: {p['elev_fg']}; }}
-    .result.elevated h2 {{ color: {p['elev_fg']} !important; }}
-    .result.ok {{ background: {p['ok_bg']}; border-color: {p['ok_fg']}; }}
-    .result.ok h2 {{ color: {p['ok_fg']} !important; }}
-    .result.na {{ background: {p['na_bg']}; border-color: {p['na_fg']}; }}
-    .result.na h2 {{ color: {p['na_fg']} !important; }}
-
-    .meta {{ color: {p['muted']}; font-size: 14px; margin: 4px 0 0 0; }}
-    .demo-banner {{ background: {p['demo_bg']}; color: {p['demo_fg']} !important; border-radius: 10px;
-                    padding: 10px 14px; font-weight: 600; margin: 6px 0 12px 0; }}
-    .notice {{ border: 1px dashed {p['border']}; border-radius: 12px; padding: 12px 16px; color: {p['muted']};
-               font-size: 13.5px; line-height: 1.6; margin-top: 18px; }}
-    .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-              margin-inline-end: 6px; border: 1px solid {p['border']}; color: {p['text']}; background: {p['bg']}; }}
-    .badge.elevated {{ background: {p['elev_bg']}; color: {p['elev_fg']}; border-color: {p['elev_fg']}55; }}
-    .badge.ok {{ background: {p['ok_bg']}; color: {p['ok_fg']}; border-color: {p['ok_fg']}55; }}
-    .badge.na {{ background: {p['na_bg']}; color: {p['na_fg']}; }}
-    .badge.demo {{ background: {p['demo_bg']}; color: {p['demo_fg']}; }}
-    .footer {{ text-align: center !important; color: {p['muted']} !important; font-size: 13px; margin-top: 8px; }}
-
-    .stButton button, .stDownloadButton button, [data-testid="stPageLink"] a {{ border-radius: 10px; }}
-    .stButton button {{ border: 1px solid {ACCENT}; }}
-    .stButton button[data-testid="stBaseButton-primary"] {{ background: #145374; border-color: #145374; color: #fff; font-weight: 600; }}
-    .stButton button[data-testid="stBaseButton-primary"] p, .stButton button[data-testid="stBaseButton-primary"] * {{ color: #fff !important; }}
-    .stButton button[data-testid="stBaseButton-primary"]:hover {{ background: #102A43; border-color: {ACCENT}; color: #fff; }}
-    div[data-testid="stMetric"] {{ background: {p['card']}; border: 1px solid {p['border']}; border-radius: 12px; padding: 10px 14px; }}
-
-    /* dark mode: sidebar inputs */
-    [data-testid="stSelectbox"] [role="group"], [data-testid="stSelectbox"] input,
-    [data-testid="stMultiSelect"] [role="group"], [data-testid="stTextInput"] input,
-    [data-testid="stSelectbox"] [data-baseweb="select"] div, [data-testid="stMultiSelect"] [data-baseweb="select"] div,
-    [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="input"] input, [data-baseweb="textarea"] textarea {{
-        background-color: {p['card'] if p['dark'] else '#FFFFFF'} !important; border-color: {p['border']} !important;
-        color: {p['text']} !important; }}
-    [data-testid="stSelectbox"] [role="group"] *, [data-testid="stSelectbox"] input {{ color: {p['text']} !important; }}
-    [role="listbox"], [role="listbox"] [role="option"] {{ background-color: {p['card']} !important; color: {p['text']} !important; }}
-    [role="listbox"] [role="option"]:hover, [role="listbox"] [role="option"][data-focused] {{ background-color: {p['border']} !important; }}
-    [data-baseweb="popover"] li, [data-baseweb="popover"] ul {{ background-color: {p['card']} !important; color: {p['text']} !important; }}
-    [data-testid="stExpander"] details, [data-testid="stExpander"] summary {{ background-color: {p['card']} !important; color: {p['text']} !important; }}
-    @media (max-width: 640px) {{
-        .hero {{ padding: 26px 22px; }}
-        .hero h1 {{ font-size: 38px; }}
-        .hero h2 {{ font-size: 20px; }}
-        .hero-grid {{ grid-template-columns: 1fr; gap: 0; }}
-        .hero-visual {{ display: none; }}
-        .hero.with-cta .hero-text {{ padding-bottom: 160px; }}
-        .st-key-home_cta {{ margin-top: -178px !important; margin-inline-start: 22px !important; width: 130px !important; }}
-        .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] {{ width: 130px !important; height: 130px; }}
-        .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] p {{ font-size: 15px !important; }}
-        .page-head h1 {{ font-size: 26px; }}
-        .tagline h3 {{ font-size: 20px; }}
-        .sq-grid {{ gap: 8px; }}
-        .sq-grid.four {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
-        .sq {{ padding: 10px; border-radius: 14px; gap: 5px; }}
-        .sq h4 {{ font-size: 14px; }}
-        .sq p {{ font-size: 11.5px; line-height: 1.4; }}
-        .sq .ico {{ width: 30px; height: 30px; }}
-        .sq.step .n {{ width: 22px; height: 22px; font-size: 11px; top: 8px; inset-inline-start: 8px; }}
-        .sq.fact .num {{ font-size: 28px; }}
-        .sq.mod p {{ display: none; }}
-        .sq.mod h4 {{ font-size: 12.5px; }}
-        .st-key-modules [data-testid="stHorizontalBlock"] {{ gap: 8px; }}
-    }}
-    </style>
-    """, unsafe_allow_html=True)
+    .brand-sub {{
