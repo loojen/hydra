@@ -7,6 +7,7 @@ and switches to the real agent automatically once the file is added.
 """
 from __future__ import annotations
 
+import inspect
 import uuid
 
 from simulation import eoc
@@ -39,7 +40,7 @@ def start(region: dict, scenario: str = "upstream_storm") -> dict:
     status is "waiting_approval" when the agent stopped for a human decision.
     """
     if AGENT_CONNECTED:
-        out = dict(_real_start(region=region))
+        out = _call_real_start(region)
         out["demo"] = False
     else:
         out = _demo_start(region, scenario)
@@ -53,9 +54,39 @@ def resume(thread_id: str, decision: str, reviewer: str, note: str = "") -> dict
     """Continue the agent after the admin's decision ('approve' or 'reject')."""
     eoc.record_decision(thread_id, decision, reviewer, note)
     if AGENT_CONNECTED:
-        result = _real_resume(thread_id, decision=decision, reviewer=reviewer, note=note)
-        return dict(result or {}, demo=False)
+        if "approved" in _params(_real_resume):   # resume_run(thread_id, approved)
+            result = _real_resume(thread_id, decision == "approve")
+        else:
+            result = _real_resume(thread_id, decision=decision, reviewer=reviewer, note=note)
+        if not isinstance(result, dict):
+            result = {"status": "sent" if decision == "approve" else "rejected", "report_id": result}
+        return dict(result, demo=False)
     return _demo_resume(thread_id, decision, reviewer)
+
+
+# ---------------------------------------------------------------- real agent
+def _params(func) -> list[str]:
+    try:
+        return list(inspect.signature(func).parameters)
+    except (TypeError, ValueError):
+        return []
+
+
+def _call_real_start(region: dict) -> dict:
+    """Call the agent whether it takes start_run(lat, lon) or start_run(region=...)."""
+    if "lat" in _params(_real_start):
+        out = _real_start(region["lat"], region["lon"])
+    else:
+        out = _real_start(region=region)
+    if not isinstance(out, dict):  # the agent gave back only a thread id
+        out = {"thread_id": str(out), "status": "waiting_approval"}
+    out = dict(out)
+    out.setdefault("assessment", {
+        "region": region, "risk_level": "Unable to Assess", "time": eoc.now(), "data_quality": "unavailable",
+        "reasons": ["The agent did not return an assessment."], "sources": [],
+    })
+    out["assessment"].setdefault("region", region)
+    return out
 
 
 # ---------------------------------------------------------------- demo mode
