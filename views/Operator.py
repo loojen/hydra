@@ -1,4 +1,4 @@
-"""Admin panel: the agent stops here, and a named person approves or rejects."""
+""""Admin panel: the agent stops here, and a named person approves or rejects."""
 import streamlit as st
 
 import agent_bridge
@@ -70,8 +70,9 @@ pending = eoc.list_pending()
 
 if not pending:
     st.info(t("none"))
-    if not agent_bridge.AGENT_CONNECTED and st.button(t("make_test"), key="make_test"):
-        agent_bridge.start({"name": "Wadi Zarqa Ma'in", "lat": 31.615, "lon": 35.585}, "upstream_storm")
+    demo_mode = st.session_state.get("data_mode") == "demo"
+    if (demo_mode or not agent_bridge.AGENT_CONNECTED) and st.button(t("make_test"), key="make_test"):
+        agent_bridge.start({"name": "Wadi Zarqa Ma'in", "lat": 31.615, "lon": 35.585}, "upstream_storm", demo=True)
         st.rerun()
 
 for req in pending:
