@@ -37,13 +37,14 @@ DEMO_RESULTS = {
 }
 
 
-def start(region: dict, scenario: str = "upstream_storm") -> dict:
+def start(region: dict, scenario: str = "upstream_storm", demo: bool = False) -> dict:
     """Run an assessment. region = {"name": ..., "lat": ..., "lon": ...}
 
     Returns {"thread_id", "assessment", "status", "approval_request", "demo"}.
     status is "waiting_approval" when the agent stopped for a human decision.
+    demo=True uses the clearly labelled demo scenarios even when the agent is connected.
     """
-    if AGENT_CONNECTED:
+    if AGENT_CONNECTED and not demo:
         out = _call_real_start(region)
         out["demo"] = False
     else:
@@ -56,10 +57,11 @@ def start(region: dict, scenario: str = "upstream_storm") -> dict:
 
 def resume(thread_id: str, decision: str, reviewer: str, note: str = "") -> dict:
     """Continue the agent after the admin's decision ('approve' or 'reject')."""
-    params = _params(_real_resume) if AGENT_CONNECTED else []
-    if not (AGENT_CONNECTED and "approved" in params and "reviewer" in params):
+    real = AGENT_CONNECTED and not thread_id.startswith("demo-")
+    params = _params(_real_resume) if real else []
+    if not (real and "approved" in params and "reviewer" in params):
         eoc.record_decision(thread_id, decision, reviewer, note)  # the agent does not record it itself
-    if AGENT_CONNECTED:
+    if real:
         try:
             if "approved" in params and "reviewer" in params:  # resume_run(thread_id, approved, reviewer, note)
                 result = _real_resume(thread_id, decision == "approve", reviewer, note)
@@ -119,7 +121,7 @@ def _demo_start(region: dict, scenario: str) -> dict:
         "region": region,
         "risk_level": level,
         "reasons": reasons,
-        "sources": ["DEMO (simulated data, agent not connected yet)"],
+        "sources": ["DEMO (simulated data)"],
         "time": eoc.now(),
         "data_quality": quality,
     }
