@@ -1,8 +1,10 @@
 """HYDRA entry point: run with `streamlit run app.py`.
 
-The sidebar (language, appearance, prototype settings) lives here so it appears
-on every page, and st.navigation gives the pages translated names.
+The language / appearance switch (top of the page) and the prototype settings (sidebar)
+live here so they appear on every page, and st.navigation gives the pages translated names.
 """
+import inspect
+
 import streamlit as st
 
 from brand import sidebar_brand
@@ -33,7 +35,7 @@ pages = [
 current = st.navigation(pages, position="sidebar")
 
 # -----------------------------
-# SIDEBAR: LANGUAGE & THEME (shared by all pages)
+# LANGUAGE & THEME: top of every page; prototype settings stay in the sidebar
 # -----------------------------
 # Each choice is kept in its own session key, so it survives page changes and language switches.
 def keep(widget_key, store_key, options, fmt):
@@ -45,8 +47,9 @@ def keep(widget_key, store_key, options, fmt):
 
 
 def choice(widget, label, options, store_key, format_func=str, **kw):
-    stored = st.session_state[store_key]
-    widget(label, options, index=options.index(stored) if stored in options else 0,
+    stored = st.session_state[store_key] if st.session_state[store_key] in options else options[0]
+    start = {"default": stored} if widget is st.segmented_control else {"index": options.index(stored)}
+    widget(label, options, **start,
            key=f"w_{store_key}", format_func=format_func,
            on_change=keep, args=(f"w_{store_key}", store_key, options, format_func), **kw)
 
@@ -59,10 +62,19 @@ BOTH = {
     "dry": "Dry / جاف", "outage": "Data outage / انقطاع البيانات",
 }
 
+# one option always stays selected (older Streamlit versions have no `required`)
+REQUIRED = {"required": True} if "required" in inspect.signature(st.segmented_control).parameters else {}
+LANG_SHORT = {"English": "EN", "العربية": "العربية"}
+THEME_ICON = {"Light": ":material/light_mode:", "Dark": ":material/dark_mode:"}
+
+with st.container(key="topbar", horizontal=True, horizontal_alignment="right"):
+    choice(st.segmented_control, "Language / اللغة", ["English", "العربية"], "language",
+           format_func=LANG_SHORT.get, label_visibility="collapsed", **REQUIRED)
+    choice(st.segmented_control, "Appearance / المظهر", ["Light", "Dark"], "theme",
+           format_func=THEME_ICON.get, label_visibility="collapsed", **REQUIRED)
+
 with st.sidebar:
     st.markdown(sidebar_brand(tt("brand_sub")), unsafe_allow_html=True)
-    choice(st.selectbox, "Language / اللغة", ["English", "العربية"], "language")
-    choice(st.radio, "Appearance / المظهر", ["Light", "Dark"], "theme", format_func=BOTH.get)
     with st.expander("Prototype settings / إعدادات النموذج", expanded=st.session_state.data_mode == "demo"):
         choice(st.radio, "Data source / مصدر البيانات", ["live", "demo"], "data_mode", format_func=BOTH.get)
         if st.session_state.data_mode == "demo":
