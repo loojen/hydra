@@ -43,12 +43,18 @@ def upstream_points(lat: float, lon: float) -> list[tuple[str, float, float]]:
 
 def _point(label: str, weather: dict, elevation: dict) -> dict:
     """One tool result pair -> one engine point. A failed tool gives an empty rain list (rejected later)."""
-    ok = bool(weather and weather.get("ok"))
-    return {
+    weather = weather or {}
+    ok = bool(weather.get("ok"))
+    point = {
         "label": label,
         "precip_mm": weather.get("hourly_next_24h_mm") if ok else None,
         "elevation_m": elevation.get("elevation_m") if elevation and elevation.get("ok") else None,
     }
+    if not ok:  # say why the weather tool failed, e.g. timeout, HTTP 429, outside_coverage_area
+        point["error"] = f"weather tool failed: {weather.get('error') or 'no answer'}"
+    elif point["precip_mm"] is None:
+        point["error"] = "weather tool gave no hourly rain (old data.weather version or old cache)"
+    return point
 
 
 def assess_from_tools(region: dict, site: tuple[dict, dict],
