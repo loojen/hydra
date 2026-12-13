@@ -12,6 +12,7 @@ import uuid
 
 from simulation import eoc
 
+AGENT_ERROR = ""
 try:
     from agent.workflow import resume_run as _real_resume
     from agent.workflow import start_run as _real_start
@@ -23,6 +24,9 @@ except ImportError:
         AGENT_CONNECTED = True
     except ImportError:
         AGENT_CONNECTED = False
+except Exception as exc:  # the agent exists but failed to load: keep the site up in demo mode
+    AGENT_CONNECTED = False
+    AGENT_ERROR = f"{exc.__class__.__name__}: {exc}"
 
 DEMO_RESULTS = {
     "upstream_storm": ("Elevated Risk", ["DEMO: heavy rain forecast upstream in the next 6 hours",
@@ -52,12 +56,19 @@ def start(region: dict, scenario: str = "upstream_storm") -> dict:
 
 def resume(thread_id: str, decision: str, reviewer: str, note: str = "") -> dict:
     """Continue the agent after the admin's decision ('approve' or 'reject')."""
-    eoc.record_decision(thread_id, decision, reviewer, note)
+    params = _params(_real_resume) if AGENT_CONNECTED else []
+    if not (AGENT_CONNECTED and "approved" in params and "reviewer" in params):
+        eoc.record_decision(thread_id, decision, reviewer, note)  # the agent does not record it itself
     if AGENT_CONNECTED:
-        if "approved" in _params(_real_resume):   # resume_run(thread_id, approved)
-            result = _real_resume(thread_id, decision == "approve")
-        else:
-            result = _real_resume(thread_id, decision=decision, reviewer=reviewer, note=note)
+        try:
+            if "approved" in params and "reviewer" in params:  # resume_run(thread_id, approved, reviewer, note)
+                result = _real_resume(thread_id, decision == "approve", reviewer, note)
+            elif "approved" in params:                         # resume_run(thread_id, approved)
+                result = _real_resume(thread_id, decision == "approve")
+            else:
+                result = _real_resume(thread_id, decision=decision, reviewer=reviewer, note=note)
+        except RuntimeError as exc:  # e.g. the run was lost after a server restart
+            raise ValueError(str(exc)) from exc
         if not isinstance(result, dict):
             result = {"status": "sent" if decision == "approve" else "rejected", "report_id": result}
         return dict(result, demo=False)
@@ -81,11 +92,22 @@ def _call_real_start(region: dict) -> dict:
     if not isinstance(out, dict):  # the agent gave back only a thread id
         out = {"thread_id": str(out), "status": "waiting_approval"}
     out = dict(out)
+    if "waiting_for_approval" in out:  # start_run(lat, lon) shape: {waiting_for_approval, request, ...}
+        request = out.get("request") or {}
+        out["status"] = "waiting_approval" if out["waiting_for_approval"] else "done"
+        if request.get("assessment"):
+            out["assessment"] = request["assessment"]
+        if out["waiting_for_approval"]:
+            out["approval_request"] = {"message": request.get("question", ""), "plan": request.get("plan", [])}
+    if not out.get("assessment"):
+        out.pop("assessment", None)
     out.setdefault("assessment", {
         "region": region, "risk_level": "Unable to Assess", "time": eoc.now(), "data_quality": "unavailable",
         "reasons": ["The agent did not return an assessment."], "sources": [],
     })
     out["assessment"].setdefault("region", region)
+    if isinstance(out["assessment"].get("region"), dict) and region.get("name"):
+        out["assessment"]["region"] = {**out["assessment"]["region"], "name": region["name"]}  # the area name people chose
     return out
 
 

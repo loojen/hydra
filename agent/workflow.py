@@ -1,0 +1,318 @@
+import json
+import os
+import sys
+from datetime import datetime
+from typing import TypedDict, List
+from dotenv import load_dotenv
+from langchain_deepseek import ChatDeepSeek
+from langgraph.graph import StateGraph, END
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import interrupt, Command
+
+# عشان بايثون يشوف مجلدات data و simulation (جنب agent) وملفات agent نفسها،
+# سواء شغّلنا الملف مباشرة أو استدعته الواجهة (from agent.workflow import ...)
+_AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_AGENT_DIR))
+sys.path.insert(0, _AGENT_DIR)
+
+from data.weather import get_weather
+from data.elevation import get_elevation
+from simulation.eoc import send_to_eoc, save_approval_request, record_decision
+from risk_engine.from_tools import upstream_points, assess_from_tools
+from audit_log import write_log
+
+load_dotenv()
+
+try:
+    llm = ChatDeepSeek(model="deepseek-v4-flash")
+except Exception as e:  # no API key: the agent still runs with the default plan
+    llm = None
+    write_log("llm_unavailable", {"reason": str(e)[:200]})
+
+# الأدوات اللي بتقدر الخطة تختار منها (اسم الأداة -> الدالة)
+TOOLS = {
+    "get_weather": get_weather,
+    "get_elevation": get_elevation,
+}
+
+# خطة احتياطية: بتنستخدم بس لو النموذج اللغوي ما رد أو رجّع خطة مش صالحة
+DEFAULT_PLAN = [
+    {"tool": "get_weather", "reason": "بيانات الأمطار لتقييم الخطر"},
+    {"tool": "get_elevation", "reason": "الارتفاع عن سطح البحر لتقييم الخطر"},
+]
+
+
+class AgentState(TypedDict):
+    goal: str
+    lat: float
+    lon: float
+    thread_id: str
+    plan: List[dict]
+    weather: dict
+    elevation: dict
+    upstream: List[dict]
+    assessment: dict
+    approved: bool
+    reviewer: str
+    status: str
+    report_id: str
+
+
+def parse_plan(text: str) -> List[dict]:
+    """بيحوّل جواب النموذج لخطوات، وبيقبل بس الأدوات المعروفة."""
+    text = text.replace("```json", "").replace("```", "").strip()
+    start, end = text.find("["), text.rfind("]")
+    if start == -1 or end == -1:
+        raise ValueError("الجواب مش قائمة JSON")
+    raw = json.loads(text[start:end + 1])
+
+    steps, seen = [], set()
+    for item in raw:
+        tool = item.get("tool") if isinstance(item, dict) else None
+        if tool in TOOLS and tool not in seen:
+            seen.add(tool)
+            steps.append({"tool": tool, "reason": str(item.get("reason", ""))[:200]})
+    if not steps:
+        raise ValueError("ما في أداة صالحة بالخطة")
+    return steps
+
+
+def plan_node(state: AgentState) -> dict:
+    prompt = f"""أنت وكيل لتقييم خطر الفيضانات.
+الهدف: {state['goal']}
+الإحداثيات: خط العرض {state['lat']}، خط الطول {state['lon']}
+
+الأدوات المتاحة لجلب البيانات:
+- get_weather: بيانات الأمطار عند الإحداثيات
+- get_elevation: الارتفاع عن سطح البحر عند الإحداثيات
+
+بعد جلب البيانات، محرك تقييم الخطر بيشتغل تلقائيًا، وبعدها بيُعرض التقرير على المسؤول.
+اختر الأدوات اللازمة بالترتيب المناسب، مع سبب قصير لكل خطوة.
+أجب بصيغة JSON فقط، على شكل قائمة كائنات، بدون أي كلام ثاني. مثال:
+[{{"tool": "get_weather", "reason": "..."}}, {{"tool": "get_elevation", "reason": "..."}}]"""
+
+    try:
+        if llm is None:
+            raise RuntimeError("no language model configured")
+        response = llm.invoke(prompt)
+        plan = parse_plan(response.content)
+        write_log("plan_created", {"steps": plan})
+    except Exception as e:
+        # النموذج ما رد أو الخطة مش صالحة: منكمل بالخطة الاحتياطية
+        plan = DEFAULT_PLAN
+        write_log("plan_fallback_used", {"reason": str(e)[:200]})
+    return {"plan": plan}
+
+
+def _run_tool(tool, lat, lon):
+    try:
+        result = TOOLS[tool](lat, lon)
+    except Exception as e:
+        result = {"ok": False, "error": str(e)[:200], "data_quality": "unavailable"}
+    write_log("step_executed", {
+        "tool": tool, "lat": lat, "lon": lon,
+        "ok": result.get("ok"), "data_quality": result.get("data_quality"),
+    })
+    return result
+
+
+def execute_plan_node(state: AgentState) -> dict:
+    # بننفّذ الأدوات اللي اختارتها الخطة، بنفس الترتيب،
+    # للموقع نفسه وللنقاط اللي فوق الوادي (إذا المنطقة معروفة)
+    points = upstream_points(state["lat"], state["lon"])
+    weather, elevation = {}, {}
+    upstream = [{"label": label, "lat": a, "lon": b, "weather": {}, "elevation": {}} for label, a, b in points]
+    for step in state["plan"]:
+        tool = step["tool"]
+        key = "weather" if tool == "get_weather" else "elevation"
+        result = _run_tool(tool, state["lat"], state["lon"])
+        if key == "weather":
+            weather = result
+        else:
+            elevation = result
+        for p in upstream:
+            p[key] = _run_tool(tool, p["lat"], p["lon"])
+    return {"weather": weather, "elevation": elevation, "upstream": upstream}
+
+
+def assess_node(state: AgentState) -> dict:
+    # محرك الخطر بيشتغل دايمًا. لو الخطة ما جابت بيانات كافية، بيطلع Unable to Assess
+    # محرك راما (risk_engine): الحساب كله بكود عادي، النموذج اللغوي ما بيحسب أي رقم
+    region = {"name": f"{state['lat']}, {state['lon']}", "lat": state["lat"], "lon": state["lon"]}
+    upstream = [(p["label"], p["weather"], p["elevation"]) for p in state.get("upstream", [])]
+    assessment = assess_from_tools(region, (state["weather"], state["elevation"]), upstream)
+    write_log("assessed", {"risk_level": assessment["risk_level"]})
+    return {"assessment": assessment}
+
+
+def request_approval_node(state: AgentState) -> dict:
+    # بنحفظ طلب الموافقة بقاعدة EOC بخطوة لحالها، عشان ما ينعاد عند الاستئناف
+    save_approval_request(state["thread_id"], state["assessment"])
+    write_log("approval_requested", {"thread_id": state["thread_id"]})
+    return {}
+
+
+def approval_node(state: AgentState) -> dict:
+    # الوكيل يوقف هون ويعرض للمسؤول شو بده قرار. هاي قاعدة ثابتة، النموذج ما بيقدر يتجاوزها
+    answer = interrupt({
+        "question": "هل توافق على إرسال التقرير لمركز العمليات؟",
+        "lat": state["lat"],
+        "lon": state["lon"],
+        "plan": state["plan"],
+        "assessment": state["assessment"],
+    })
+    approved = bool(answer["approved"])
+    write_log("human_decision", {"approved": approved})
+    return {"approved": approved, "reviewer": answer.get("reviewer", "")}
+
+
+def send_node(state: AgentState) -> dict:
+    # الإجراء الحقيقي: التقرير بينحفظ بقاعدة EOC
+    report = {
+        **state["assessment"],
+        "decision": "approve",
+        "reviewer": state["reviewer"],
+        "thread_id": state["thread_id"],
+    }
+    try:
+        report_id = send_to_eoc(report)
+    except Exception as e:
+        write_log("eoc_send_failed", {"reason": str(e)[:200]})
+        return {"status": "send_failed"}
+    write_log("report_sent", {"report_id": report_id})
+    return {"status": "sent", "report_id": report_id}
+
+
+def cancel_node(state: AgentState) -> dict:
+    write_log("report_rejected", {"risk_level": state["assessment"]["risk_level"]})
+    return {"status": "rejected"}
+
+
+def done_node(state: AgentState) -> dict:
+    # ما في خطر مرتفع (أو ما قدرنا نقيّم): ما في تقرير لـ EOC، فما في داعي لموافقة
+    write_log("no_report_needed", {"risk_level": state["assessment"]["risk_level"]})
+    return {"status": "done"}
+
+
+def route_after_assess(state: AgentState) -> str:
+    return "request_approval" if state["assessment"]["risk_level"] == "Elevated Risk" else "done"
+
+
+def route_after_approval(state: AgentState) -> str:
+    return "send" if state["approved"] else "cancel"
+
+
+graph = StateGraph(AgentState)
+graph.add_node("plan", plan_node)
+graph.add_node("execute_plan", execute_plan_node)
+graph.add_node("assess", assess_node)
+graph.add_node("request_approval", request_approval_node)
+graph.add_node("approval", approval_node)
+graph.add_node("send", send_node)
+graph.add_node("cancel", cancel_node)
+graph.add_node("done", done_node)
+
+graph.set_entry_point("plan")
+graph.add_edge("plan", "execute_plan")
+graph.add_edge("execute_plan", "assess")
+graph.add_conditional_edges("assess", route_after_assess, {"request_approval": "request_approval", "done": "done"})
+graph.add_edge("request_approval", "approval")
+graph.add_conditional_edges("approval", route_after_approval, {"send": "send", "cancel": "cancel"})
+graph.add_edge("send", END)
+graph.add_edge("cancel", END)
+graph.add_edge("done", END)
+
+app = graph.compile(checkpointer=MemorySaver())
+
+
+def start_run(lat: float, lon: float, thread_id: str = None) -> dict:
+    """بيشغّل الوكيل لحد ما يوقف عند موافقة المسؤول (أو يخلص).
+    لوحة المسؤول بتستدعيها بعد ما المواطن يختار منطقة."""
+    thread_id = thread_id or f"run-{datetime.now():%Y%m%d-%H%M%S-%f}"
+    config = {"configurable": {"thread_id": thread_id}}
+    result = app.invoke({
+        "goal": "قيّم خطر الفيضان عند هالإحداثيات",
+        "lat": float(lat),
+        "lon": float(lon),
+        "thread_id": thread_id,
+    }, config)
+
+    if "__interrupt__" in result:
+        return {
+            "thread_id": thread_id,
+            "waiting_for_approval": True,
+            "request": result["__interrupt__"][0].value,
+        }
+    return {
+        "thread_id": thread_id,
+        "waiting_for_approval": False,
+        "status": result.get("status"),
+        "assessment": result.get("assessment"),
+        "plan": result.get("plan"),
+    }
+
+
+def resume_run(thread_id: str, approved: bool, reviewer: str, note: str = "") -> dict:
+    """بتكمّل الوكيل بعد قرار المسؤول. بتحفظ القرار بقاعدة EOC وبتكمل الوكيل.
+    ما لازم الواجهة تستدعي record_decision لحالها."""
+    config = {"configurable": {"thread_id": thread_id}}
+
+    # لازم الوكيل يكون واقف فعلاً عند الموافقة
+    snapshot = app.get_state(config)
+    if "approval" not in (snapshot.next or ()):
+        raise RuntimeError(
+            "هالطلب مش بانتظار موافقة (ممكن خلص أو السيرفر انعاد تشغيله). شغّلي التقييم من جديد."
+        )
+
+    # بيرمي ValueError لو ما في اسم مراجع أو ما في سبب للرفض، والوكيل بيضل واقف
+    record_decision(thread_id, "approve" if approved else "reject", reviewer, note)
+
+    result = app.invoke(
+        Command(resume={"approved": bool(approved), "reviewer": reviewer.strip()}),
+        config,
+    )
+    return {
+        "thread_id": thread_id,
+        "status": result.get("status"),
+        "report_id": result.get("report_id"),
+    }
+
+
+if __name__ == "__main__":
+    try:
+        lat = float(input("خط العرض (مثلاً 31.95): ").strip())
+        lon = float(input("خط الطول (مثلاً 35.93): ").strip())
+    except ValueError:
+        # مدخل مش رقم: منكمل وفحص الإحداثيات بيطلع Unable to Assess
+        lat, lon = 999.0, 999.0
+        print("المدخل مش رقم، رح نكمل ونشوف شو بيطلع.")
+
+    run = start_run(lat, lon)
+
+    if run["waiting_for_approval"]:
+        request = run["request"]
+        print("\n===== بانتظار موافقة المسؤول =====")
+        print(request["question"])
+        print("الإحداثيات:", request["lat"], request["lon"])
+        print("خطوات الوكيل:")
+        for step in request["plan"]:
+            print("  -", step["tool"], ":", step["reason"])
+        print("مستوى الخطر:", request["assessment"]["risk_level"])
+        print("الأسباب:", request["assessment"]["reasons"])
+        print("المصادر:", request["assessment"]["sources"])
+        print("جودة البيانات:", request["assessment"]["data_quality"])
+        choice = input("اكتبي y للموافقة أو n للرفض: ").strip().lower()
+        approved = choice == "y"
+
+        final = resume_run(
+            run["thread_id"],
+            approved,
+            "admin",
+            "" if approved else "رفض من المسؤول",
+        )
+    else:
+        final = run
+
+    print("\nالحالة النهائية:", final["status"])
+    if final.get("report_id"):
+        print("رقم التقرير بـ EOC:", final["report_id"])
