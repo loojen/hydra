@@ -116,7 +116,8 @@ if st.button(f"📍 {t('check')}", type="primary", key="citizen_check"):
         with st.spinner(t("loading")):
             try:
                 st.session_state.citizen_out = agent_bridge.start(
-                    region, st.session_state.get("demo_scenario", "upstream_storm"))
+                    region, st.session_state.get("demo_scenario", "upstream_storm"),
+                    demo=st.session_state.get("data_mode") == "demo")
             except Exception as exc:  # never crash in front of a citizen
                 st.session_state.citizen_out = {
                     "assessment": {"region": region, "risk_level": "Unable to Assess",
