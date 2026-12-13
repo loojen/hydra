@@ -48,7 +48,6 @@ def apply_theme():
     font = "Alexandria" if arabic else "Inter"
     direction = "rtl" if arabic else "ltr"
     align = "right" if arabic else "left"
-
     st.markdown(f"""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap');
