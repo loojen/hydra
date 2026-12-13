@@ -1,7 +1,7 @@
 """EOC simulation: stores reports sent by the agent, approval requests and an audit log (SQLite).
 
-Owner: Darjeen (interfaces + EOC). Used by:
-  - the agent (Suhad):   send_to_eoc(report) inside send_node, after human approval
+Used by:
+  - the agent:           send_to_eoc(report) inside send_node, after human approval
   - the admin page:      save_approval_request / list_pending / record_decision
   - the EOC page:        list_reports / get_report / audit_log
 """
