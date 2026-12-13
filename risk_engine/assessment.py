@@ -31,7 +31,9 @@ TZ = ZoneInfo("Asia/Amman")
 # ------------------------------------------------------------------ step 1: check the data
 def check_point(point: dict, t: Thresholds = THRESHOLDS) -> tuple[bool, str]:
     """Is this point's rainfall series usable? Returns (ok, problem)."""
-    values = list(point.get("precip_mm") or [])[:WINDOW_HOURS]
+    if point.get("precip_mm") is None:
+        return False, point.get("error") or "no forecast data"
+    values = list(point.get("precip_mm"))[:WINDOW_HOURS]
     if len(values) < WINDOW_HOURS:
         return False, "fewer than 6 hours of forecast"
     present = [v for v in values if v is not None]
