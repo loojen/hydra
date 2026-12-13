@@ -1,4 +1,4 @@
-""""Admin panel: the agent stops here, and a named person approves or rejects."""
+"""Admin panel: the agent stops here, and a named person approves or rejects."""
 import streamlit as st
 
 import agent_bridge
