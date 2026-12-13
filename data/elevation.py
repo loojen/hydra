@@ -38,7 +38,8 @@ def _fetch_elevation(lat, lon):
     }
 
 def get_elevation(lat, lon):
-    return fetch_with_cache("elevation", lat, lon, _fetch_elevation)
+    # the ground does not move: once saved, the height is reused and never asked for again
+    return fetch_with_cache("elevation", lat, lon, _fetch_elevation, fresh_for=float("inf"))
 
 if __name__ == "__main__":
     print(get_elevation(31.95, 35.93))
