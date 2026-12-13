@@ -14,9 +14,10 @@ This file only reshapes the tool results; every rule lives in risk_engine/assess
 from __future__ import annotations
 
 import math
+from datetime import datetime
 
 from hydra_core.config import AREAS
-from risk_engine.assessment import assess
+from risk_engine.assessment import TZ, assess
 
 NEAR_KM = 5  # a location this close to a known area uses that area's upstream points
 
@@ -57,6 +58,14 @@ def _point(label: str, weather: dict, elevation: dict) -> dict:
     return point
 
 
+def _local(stamp: str) -> str:
+    """Tool times are in UTC; show them in Jordan time (Asia/Amman)."""
+    try:
+        return datetime.fromisoformat(stamp).astimezone(TZ).isoformat(timespec="seconds")
+    except (TypeError, ValueError):
+        return stamp
+
+
 def assess_from_tools(region: dict, site: tuple[dict, dict],
                       upstream: list[tuple[str, dict, dict]] | None = None) -> dict:
     """region = {"name", "lat", "lon"}; site = (weather, elevation); upstream = [(label, weather, elevation)]."""
@@ -74,7 +83,7 @@ def assess_from_tools(region: dict, site: tuple[dict, dict],
         [_point(label, w, e) for label, w, e in upstream],
         sources,
         stale=stale,
-        data_time=min(times) if times else None,
+        data_time=_local(min(times)) if times else None,
     )
     if not upstream:
         out["reasons"].append("No upstream points are known for this location; only the site itself was checked.")
