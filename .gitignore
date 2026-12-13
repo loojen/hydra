@@ -3,3 +3,7 @@ __pycache__/
 *.db
 .env
 .streamlit/secrets.toml
+audit_log.jsonl
+.env.*
+!.env.example
+data/cache/
