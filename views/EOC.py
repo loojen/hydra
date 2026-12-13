@@ -95,7 +95,7 @@ with tab_reports:
             t("c_risk"): risk_label(r["risk_level"]),
             t("c_reviewer"): r["reviewer"] or "-",
         } for r in reports])
-        st.dataframe(table, hide_index=True, use_container_width=True)
+        st.dataframe(table, hide_index=True, width="stretch")
 
         ids = [r["report_id"] for r in reports]
         chosen = st.selectbox(t("open"), ids, key="eoc_pick")
@@ -138,7 +138,7 @@ with tab_log:
             t("c_action"): e["action"],
             t("c_id"): e["report_id"] or "-",
             t("c_details"): e["details"] or "",
-        } for e in log]), hide_index=True, use_container_width=True)
+        } for e in log]), hide_index=True, width="stretch")
     else:
         st.caption("-")
 
