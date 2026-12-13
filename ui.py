@@ -56,16 +56,6 @@ def badge(text: str, cls: str = "") -> str:
     return f'<span class="badge {cls}">{esc(text)}</span>'
 
 
-def state_label(state: str) -> str:
-    from hydra_core.reports import STATE_LABEL   # imported here so the home page needs no analysis modules
-    return STATE_LABEL[lang()].get(state, state)
-
-
-def level_label(level) -> str:
-    from hydra_core.reports import LEVEL_LABEL
-    return LEVEL_LABEL[lang()].get(level, str(level))
-
-
 def status_label(status: str) -> str:
     return STATUS_LABEL.get(status, {}).get(lang(), status)
 
