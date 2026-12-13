@@ -150,6 +150,15 @@ def apply_theme():
     .st-key-modules [data-testid="stColumn"]:hover .sq.mod {{ transform: translateY(-3px); border-color: {ACCENT};
                                                              box-shadow: 0 10px 24px rgba(20, 83, 116, .15); }}
 
+    /* language & appearance switch at the top of every page (kept below Streamlit's own header) */
+    .st-key-topbar {{ margin-top: 1.6rem; gap: 10px; }}
+    .st-key-topbar button {{ min-height: 36px; padding: 0 14px; font-weight: 600;
+                             background: {p['card']} !important; border-color: {p['border']} !important; }}
+    .st-key-topbar button, .st-key-topbar button * {{ color: {p['muted']} !important; }}
+    .st-key-topbar button[aria-checked="true"], .st-key-topbar button[kind$="Active"] {{ background: {ACCENT}26 !important; border-color: {ACCENT} !important;
+                                             color: {p['text']} !important; }}
+    .st-key-topbar button[aria-checked="true"] *, .st-key-topbar button[kind$="Active"] * {{ color: {p['text']} !important; }}
+
     /* sidebar brand */
     .brand {{ display: flex; gap: 10px; align-items: center; margin: 2px 0 6px 0; }}
     .brand-name {{ font-size: 21px; font-weight: 800; letter-spacing: 1.5px; color: {p['text']}; }}
@@ -245,4 +254,3 @@ def apply_theme():
     }}
     </style>
     """, unsafe_allow_html=True)
-
