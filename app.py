@@ -10,7 +10,7 @@ import streamlit as st
 from brand import sidebar_brand
 from hydra_core.config import load_settings
 from theme import apply_theme
-from ui import tt
+from ui import is_staff, lang, tt
 
 st.set_page_config(page_title="HYDRA | Flood Early Warning", page_icon="🌊", layout="wide")
 load_settings()  # loads .env / Streamlit secrets into the environment once
@@ -26,13 +26,22 @@ st.session_state.setdefault("demo_scenario", "upstream_storm")
 # -----------------------------
 # NAVIGATION
 # -----------------------------
-pages = [
+# Citizens see only the public pages. The operator and EOC pages are not in the menu
+# (and cannot be opened by URL) until the staff password is entered on the Staff login page.
+public = [
     st.Page("views/Home.py", title=tt("nav_home"), icon="🌊", default=True),
     st.Page("views/Citizen.py", title=tt("nav_citizen"), icon="📍"),
-    st.Page("views/Operator.py", title=tt("nav_operator"), icon="🛡️"),
-    st.Page("views/EOC.py", title=tt("nav_eoc"), icon="🚨"),
 ]
-current = st.navigation(pages, position="sidebar")
+staff_title = "Staff" if lang() == "en" else "الموظفون"
+if is_staff():
+    staff = [
+        st.Page("views/Operator.py", title=tt("nav_operator"), icon="🛡️"),
+        st.Page("views/EOC.py", title=tt("nav_eoc"), icon="🚨"),
+        st.Page("views/Staff.py", title="Log out" if lang() == "en" else "تسجيل الخروج", icon="🔓"),
+    ]
+else:
+    staff = [st.Page("views/Staff.py", title="Staff login" if lang() == "en" else "دخول الموظفين", icon="🔒")]
+current = st.navigation({"": public, staff_title: staff}, position="sidebar")
 
 # -----------------------------
 # LANGUAGE & THEME: top of every page; prototype settings stay in the sidebar
