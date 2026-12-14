@@ -12,6 +12,12 @@ from hydra_core.i18n import APPROVAL_LABEL, STATUS_LABEL, t
 CITIZEN_PAGE = "views/Citizen.py"
 OPERATOR_PAGE = "views/Operator.py"
 EOC_PAGE = "views/EOC.py"
+STAFF_PAGE = "views/Staff.py"
+
+
+def is_staff() -> bool:
+    """True once the staff password was entered in this browser session."""
+    return bool(st.session_state.get("staff_ok"))
 
 
 def lang() -> str:
