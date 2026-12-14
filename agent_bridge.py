@@ -88,7 +88,8 @@ def _params(func) -> list[str]:
 def _call_real_start(region: dict) -> dict:
     """Call the agent whether it takes start_run(lat, lon) or start_run(region=...)."""
     if "lat" in _params(_real_start):
-        out = _real_start(region["lat"], region["lon"])
+        extra = {"region_name": region.get("name")} if "region_name" in _params(_real_start) else {}
+        out = _real_start(region["lat"], region["lon"], **extra)
     else:
         out = _real_start(region=region)
     if not isinstance(out, dict):  # the agent gave back only a thread id
