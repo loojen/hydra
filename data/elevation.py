@@ -1,9 +1,9 @@
 import math
 
 try:
-    from .weather import MET_HEADERS, MET_URL, fetch_with_cache, get_json
+    from .weather import MET_URL, fetch_with_cache, get_json, met_headers
 except ImportError:
-    from weather import MET_HEADERS, MET_URL, fetch_with_cache, get_json
+    from weather import MET_URL, fetch_with_cache, get_json, met_headers
 
 URL = "https://api.open-meteo.com/v1/elevation"
 OFFSET_M = 500
@@ -31,7 +31,7 @@ def _fetch_elevation(lat, lon):
 
 
 def _fetch_elevation_met(lat, lon):
-    data = get_json(MET_URL, {"lat": f"{lat:.4f}", "lon": f"{lon:.4f}"}, MET_HEADERS)
+    data = get_json(MET_URL, {"lat": f"{lat:.4f}", "lon": f"{lon:.4f}"}, met_headers())
     coords = (data.get("geometry") or {}).get("coordinates") or []
     height = coords[2] if len(coords) > 2 else None   # [lon, lat, height in metres]
     if not isinstance(height, (int, float)) or isinstance(height, bool) or not math.isfinite(height):
