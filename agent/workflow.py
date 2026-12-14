@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from typing import TypedDict, List
 from dotenv import load_dotenv
@@ -109,13 +110,54 @@ def _run_tool(tool, lat, lon):
     try:
         result = TOOLS[tool](lat, lon)
     except Exception as e:
-        result = {"ok": False, "error": str(e)[:200], "data_quality": "unavailable"}
-    write_log("step_executed", {
-        "tool": tool, "lat": lat, "lon": lon,
-        "ok": result.get("ok"), "data_quality": result.get("data_quality"),
-    })
-    return result
+        result = {
+            "ok": False,
+            "error": str(e)[:200],
+            "data_quality": "unavailable"
+        }
 
+    if not result.get("ok"):
+        write_log("tool_retry", {
+            "tool": tool,
+            "lat": lat,
+            "lon": lon,
+            "reason": str(result.get("error"))[:200]
+        })
+
+        time.sleep(2)
+
+        try:
+            result = TOOLS[tool](lat, lon)
+        except Exception as e:
+            result = {
+                "ok": False,
+                "error": str(e)[:200],
+                "data_quality": "unavailable"
+            }
+
+        if result.get("ok"):
+            write_log("tool_recovered", {
+                "tool": tool,
+                "lat": lat,
+                "lon": lon
+            })
+        else:
+            write_log("tool_failed_continuing", {
+                "tool": tool,
+                "lat": lat,
+                "lon": lon,
+                "reason": str(result.get("error"))[:200]
+            })
+
+    write_log("step_executed", {
+        "tool": tool,
+        "lat": lat,
+        "lon": lon,
+        "ok": result.get("ok"),
+        "data_quality": result.get("data_quality"),
+    })
+
+    return result
 
 def execute_plan_node(state: AgentState) -> dict:
     # بننفّذ الأدوات اللي اختارتها الخطة، بنفس الترتيب،
@@ -143,6 +185,38 @@ def assess_node(state: AgentState) -> dict:
     upstream = [(p["label"], p["weather"], p["elevation"]) for p in state.get("upstream", [])]
     assessment = assess_from_tools(region, (state["weather"], state["elevation"]), upstream)
     write_log("assessed", {"risk_level": assessment["risk_level"]})
+    try:
+        def _q(r):
+            r = r or {}
+            return {
+                "ok": r.get("ok"),
+                "data_quality": r.get("data_quality"),
+                "fetched_at": r.get("fetched_at")
+            }
+
+        write_log("evidence_trace", {
+            "risk_level": assessment["risk_level"],
+            "reasons": assessment.get("reasons"),
+            "sources": assessment.get("sources"),
+            "data_quality": assessment.get("data_quality"),
+            "site": {
+                "weather": _q(state["weather"]),
+                "elevation": _q(state["elevation"])
+            },
+            "upstream": [
+                {
+                    "label": p["label"],
+                    "weather": _q(p["weather"]),
+                    "elevation": _q(p["elevation"])
+                }
+                for p in state.get("upstream", [])
+            ],
+        })
+
+    except Exception as e:
+        write_log("evidence_trace_failed", {
+            "reason": str(e)[:200]
+        })
     return {"assessment": assessment}
 
 
