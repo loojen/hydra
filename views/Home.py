@@ -1,7 +1,7 @@
 import streamlit as st
 
 from brand import hero_illustration, icon
-from ui import CITIZEN_PAGE, EOC_PAGE, OPERATOR_PAGE, esc, footer, section, tt
+from ui import CITIZEN_PAGE, EOC_PAGE, OPERATOR_PAGE, STAFF_PAGE, esc, footer, is_staff, section, tt
 
 # ---------------- hero: the story (rain upstream, clear sky where people are)
 st.markdown(f"""
@@ -44,8 +44,8 @@ st.markdown('<div class="sq-grid four">' + "".join(
 section(tt("modules"))
 with st.container(key="modules"):
     cols = st.columns(3)
-    for col, (ic, key, page) in zip(cols, [("pin", "m_citizen", CITIZEN_PAGE), ("shield", "m_operator", OPERATOR_PAGE),
-                                            ("eoc", "m_eoc", EOC_PAGE)]):
+    for col, (ic, key, page) in zip(cols, [("pin", "m_citizen", CITIZEN_PAGE), ("shield", "m_operator", OPERATOR_PAGE if is_staff() else STAFF_PAGE),
+                                            ("eoc", "m_eoc", EOC_PAGE if is_staff() else STAFF_PAGE)]):
         with col:
             st.markdown(f'<div class="sq mod">{icon(ic, 52)}<h4>{esc(tt(key))}</h4>'
                         f'<p>{esc(tt(key + "_d"))}</p><span class="go">{esc(tt("open"))} →</span></div>',
