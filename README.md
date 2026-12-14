@@ -14,8 +14,8 @@ Student prototype for RoboCraft 2.0.0. HYDRA checks the rain forecast upstream o
 1. Open https://hydra-jordan.streamlit.app
 2. Open **Check My Area**, choose **Wadi Zarqa Ma'in (pilot basin)** and press **Check My Area**.
 3. Read the result: one of **Elevated Risk**, **No Elevated Indicators** or **Unable to Assess**, with the rain figures behind it and the data sources.
-4. If the result is **Elevated Risk**, the agent stops and waits. Open **Operator**, type a name, tick the confirmation box and press **Approve and send to EOC** (or reject with a reason).
-5. Open **EOC** and press **Refresh**: the report and every step of the audit log are there.
+4. If the result is **Elevated Risk**, the agent stops and waits. Open **Staff login** in the sidebar and enter the staff password (given to the judges with the submission). Then open **Operator**, type a name, tick the confirmation box and press **Approve and send to EOC** (or reject with a reason).
+5. Open **EOC** and press **Refresh**: the report is there, with a log of the approval request, the decision and the sending. The agent's own steps (plan, tools, assessment) are written to `audit_log.jsonl` on the server.
 
 **When there is no rain today:** open **Prototype settings** in the sidebar, choose **Demo**, pick the scenario **Storm upstream**, and repeat steps 2–5. Demo results are clearly marked DEMO.
 
@@ -39,13 +39,19 @@ cd hydra
 pip install -r requirements.txt
 ```
 
-**API key (optional):** the agent plans its steps with DeepSeek. Copy `.env.example` to `.env` and put your key in it:
+**Settings:** copy `.env.example` to `.env` and fill it in (on Streamlit Cloud, put the same names in the app's Secrets):
 
 ```
 DEEPSEEK_API_KEY=your-key-here
+MET_CONTACT=a contact email for MET Norway
+STAFF_PASSWORD=choose-a-password
 ```
 
-Without a key the agent still runs with its built-in safe plan. Never put a real key in the code or on GitHub.
+- `DEEPSEEK_API_KEY` (optional): the agent plans its steps with DeepSeek. Without it the agent still runs with its built-in safe plan.
+- `MET_CONTACT` (optional): MET Norway, the backup weather source, asks apps to give a contact.
+- `STAFF_PASSWORD`: opens the Operator and EOC pages. Without it these pages stay locked; citizens never see them.
+
+Never put a real key or password in the code or on GitHub.
 
 **Start the website:**
 
@@ -77,7 +83,7 @@ pytest -q
 
 ```
 app.py                 Streamlit entry point (language, theme, navigation)
-views/                 Pages: Home, Citizen, Operator (approval), EOC
+views/                 Pages: Home, Citizen, Staff login, Operator (approval), EOC
 agent/                 LangGraph agent and its audit log
 agent_bridge.py        Connects the pages to the agent
 data/                  Weather and elevation tools with cache
