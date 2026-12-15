@@ -13,9 +13,9 @@ Student prototype for RoboCraft 2.0.0. HYDRA checks the rain forecast upstream o
 
 1. Open https://hydra-jordan.streamlit.app
 2. Open **Check My Area**, choose **Wadi Zarqa Ma'in (pilot basin)** and press **Check My Area**.
-3. Read the result: one of **Elevated Risk**, **No Elevated Indicators** or **Unable to Assess**, with the rain figures behind it and the data sources.
+3. Read the result: one of **Elevated Risk**, **No Elevated Indicators** or **Unable to Assess**, with the rain figures behind it, the data sources, and a map of the place and the upstream points that were checked.
 4. If the result is **Elevated Risk**, the agent stops and waits. Open **Staff login** in the sidebar and enter the staff password (given to the judges with the submission). Then open **Operator**, type a name, tick the confirmation box and press **Approve and send to EOC** (or reject with a reason).
-5. Open **EOC** and press **Refresh**: the report is there, with a log of the approval request, the decision and the sending. The agent's own steps (plan, tools, assessment) are written to `audit_log.jsonl` on the server.
+5. Open **EOC** and press **Refresh**: the report is there, with a log of the approval request, the decision and the sending, and a button to download the report as a PDF. The agent's own steps (plan, tools, assessment and its evidence trace) are written to `audit_log.jsonl` on the server.
 
 **When there is no rain today:** open **Prototype settings** in the sidebar, choose **Demo**, pick the scenario **Storm upstream**, and repeat steps 2–5. Demo results are clearly marked DEMO.
 
@@ -73,11 +73,12 @@ pytest -q
 
 ## 4. How it works
 
-1. **Agent** (`agent/workflow.py`, LangGraph): receives the goal, asks the language model for a plan of tool calls, and runs it.
+1. **Agent** (`agent/workflow.py`, LangGraph): receives the goal, asks the language model for a plan of tool calls, and runs it. A failed tool is retried once, and every step is written to the audit log.
 2. **Data tools** (`data/weather.py`, `data/elevation.py`): hourly rain from Open-Meteo (MET Norway as backup) and ground height from Open-Meteo Elevation. Results are cached; if the internet fails, the last saved data is used and marked stale.
 3. **Risk engine** (`risk_engine/`): plain Python rules, no internet and no language model. It returns one of three results with its reasons.
 4. **Human approval**: on **Elevated Risk** the agent pauses (LangGraph `interrupt`) until a named reviewer approves or rejects on the Operator page.
-5. **EOC simulation** (`simulation/eoc.py`): SQLite database of approval requests, reports and the audit log.
+5. **EOC simulation** (`simulation/eoc.py`): SQLite database of approval requests, reports and the audit log. Each report can be downloaded as a PDF (`eoc_pdf.py`).
+6. **HYDRA assistant** (`assistant.py`): a chat button that answers questions about the website and about rain and floods in general. It never gives the risk level of a place and never approves reports.
 
 ## 5. Project structure
 
@@ -86,6 +87,8 @@ app.py                 Streamlit entry point (language, theme, navigation)
 views/                 Pages: Home, Citizen, Staff login, Operator (approval), EOC
 agent/                 LangGraph agent and its audit log
 agent_bridge.py        Connects the pages to the agent
+assistant.py           HYDRA assistant chat button
+eoc_pdf.py             PDF download of an EOC report
 data/                  Weather and elevation tools with cache
 risk_engine/           Risk rules and the link to the data tools
 simulation/eoc.py      EOC database (SQLite)
