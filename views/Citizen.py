@@ -1,8 +1,10 @@
 """Citizen page: choose an area (or any coordinates), get flood risk indicators and safety guidance."""
+import pandas as pd
 import streamlit as st
 
 import agent_bridge
 from hydra_core.config import AREAS
+from risk_engine.from_tools import upstream_points
 from simulation import eoc
 from ui import demo_banner, esc, fmt_time, footer, lang, page_head, section, state_class
 
@@ -33,6 +35,11 @@ TXT = {
                   "ar": "انبعثت هاي النتيجة للمسؤول للمراجعة البشرية. ما رح يوصلك تنبيه تلقائي من هالصفحة."},
     "not_guarantee": {"en": "This is not a guarantee of safety. Conditions can change quickly.",
                       "ar": "هاي مش ضمانة للسلامة، الأحوال ممكن تتغير بسرعة."},
+    "map": {"en": "Where HYDRA looked", "ar": "وين فحص HYDRA"},
+    "map_key": {"en": "🔴 Your location   🔵 Points upstream that were checked: rain there can flow down to you.",
+                "ar": "🔴 موقعك   🔵 نقاط أعلى الوادي اللي انفحصت: المطر هناك ممكن ينزل لعندك."},
+    "map_site_only": {"en": "🔴 Your location. No upstream points are known here, so only this spot was checked.",
+                      "ar": "🔴 موقعك. ما في نقاط أعلى الوادي معروفة هون، فانفحص هالمكان بس."},
     "error": {"en": "The check could not be completed.", "ar": "ما قدرنا نكمّل الفحص."},
 }
 
@@ -163,5 +170,20 @@ if out:
 
     if out.get("status") == "waiting_approval":
         st.info(t("forwarded"))
+
+    # ---------------- map: the site (red) and the upstream points it was compared with (blue)
+    r = a.get("region") or {}
+    try:
+        lat, lon = float(r["lat"]), float(r["lon"])
+        if -90 <= lat <= 90 and -180 <= lon <= 180:
+            ups = upstream_points(lat, lon)
+            points = pd.DataFrame(
+                [{"lat": lat, "lon": lon, "color": "#e5484d", "size": 900}]
+                + [{"lat": u_lat, "lon": u_lon, "color": "#2f80ed", "size": 700} for _, u_lat, u_lon in ups])
+            section(t("map"))
+            st.map(points, latitude="lat", longitude="lon", color="color", size="size", zoom=10 if ups else 11)
+            st.caption(t("map_key") if ups else t("map_site_only"))
+    except (KeyError, TypeError, ValueError):
+        pass  # no usable coordinates: skip the map, never crash in front of a citizen
 
 footer()
