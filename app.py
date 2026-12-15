@@ -91,4 +91,7 @@ with st.sidebar:
                    "demo_scenario", format_func=BOTH.get)
 
 apply_theme()
+from assistant import assistant_button
+assistant_button("en" if lang() == "en" else "ar")
 current.run()
+
