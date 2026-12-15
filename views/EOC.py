@@ -5,6 +5,11 @@ import streamlit as st
 from simulation import eoc
 from ui import badge, esc, fmt_time, footer, lang, page_head, section, state_class
 
+try:  # optional PDF download; the page works without it
+    from eoc_pdf import report_pdf
+except Exception:
+    report_pdf = None
+
 L = lang()
 
 # Labels for this page (English / Arabic)
@@ -40,6 +45,7 @@ TXT = {
     "c_time": {"en": "Received", "ar": "وصل"},
     "c_actor": {"en": "Who", "ar": "مين"},
     "c_action": {"en": "Action", "ar": "العملية"},
+    "pdf": {"en": "Download this report as PDF", "ar": "تنزيل التقرير PDF"},
     "c_details": {"en": "Details", "ar": "التفاصيل"},
 }
 
@@ -128,6 +134,14 @@ with tab_reports:
             st.markdown(f"**{t('sources')}:**")
             for s in rep.get("sources", []):
                 st.markdown(f"- {s}")
+
+        # optional: a printable PDF of this report (never breaks the page if it cannot be made)
+        if report_pdf is not None:
+            try:
+                st.download_button(f"📄 {t('pdf')}", data=report_pdf(row), file_name=f"{row['report_id']}.pdf",
+                                   mime="application/pdf", key=f"pdf_{row['report_id']}")
+            except Exception:
+                pass
 
 # ---------------- audit log
 with tab_log:
