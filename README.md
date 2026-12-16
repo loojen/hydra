@@ -27,7 +27,6 @@ Student prototype for RoboCraft 2.0.0. HYDRA checks the rain forecast upstream o
 | Other coordinates in Jordan, e.g. `32.34, 36.21` (Mafraq) | Uses the rain at that point only |
 | Coordinates outside Jordan, e.g. `30.04, 31.24` (Cairo) | **Unable to Assess** – outside the covered area |
 | Wrong coordinates, e.g. `999, 999` | **Unable to Assess**, no crash |
-| No internet | The last saved data is used and marked **stale**; with nothing saved, **Unable to Assess** |
 
 ## 3. Run it on your own computer
 
@@ -74,7 +73,7 @@ pytest -q
 ## 4. How it works
 
 1. **Agent** (`agent/workflow.py`, LangGraph): receives the goal, asks the language model for a plan of tool calls, and runs it. A failed tool is retried once, and every step is written to the audit log.
-2. **Data tools** (`data/weather.py`, `data/elevation.py`): hourly rain from Open-Meteo (MET Norway as backup) and ground height from Open-Meteo Elevation. Results are cached; if the internet fails, the last saved data is used and marked stale.
+2. **Data tools** (`data/weather.py`, `data/elevation.py`): hourly rain from Open-Meteo (MET Norway as backup) and ground height from Open-Meteo Elevation. Results are cached.
 3. **Risk engine** (`risk_engine/`): plain Python rules, no internet and no language model. It returns one of three results with its reasons.
 4. **Human approval**: on **Elevated Risk** the agent pauses (LangGraph `interrupt`) until a named reviewer approves or rejects on the Operator page.
 5. **EOC simulation** (`simulation/eoc.py`): SQLite database of approval requests, reports and the audit log. Each report can be downloaded as a PDF (`eoc_pdf.py`).
