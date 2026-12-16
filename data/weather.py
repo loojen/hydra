@@ -159,16 +159,9 @@ def fetch_with_cache(name, lat, lon, fetch, fresh_for=0, complete=lambda data: T
     except NoLandError as error:
         return {"ok": False, "data_quality": "unavailable", "error": str(error),
                 "outside_jordan": outside, "from_cache": False}
-    except Exception as error:
-        if saved is None:
-            return {"ok": False, "data_quality": "unavailable", "error": str(error),
-                    "outside_jordan": outside, "from_cache": False}
-        stale = dict(saved)
-        stale.update(ok=True, data_quality="stale", error=str(error),
-                     outside_jordan=outside, from_cache=True,
-                     age_minutes=_age_minutes(saved, path))
-        return stale
-
+       except Exception as error:
+        return {"ok": False, "data_quality": "unavailable", "error": str(error),
+                "outside_jordan": outside, "from_cache": False}
     result = dict(result)
     result.update(ok=True, lat=lat, lon=lon,
                   fetched_at=datetime.now(timezone.utc).isoformat(),
