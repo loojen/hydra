@@ -13,8 +13,7 @@ HYDRA uses only open, officially published data. It uses **no real personal data
 
 **Attribution:** weather data by Open-Meteo.com and by MET Norway; elevation data by Open-Meteo.com from the Copernicus DEM. Both weather sources publish their data under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). HYDRA reshapes the data (sums and peaks over 6 hours) before applying its rules.
 
-**How the data is fetched:** live, at the moment of each assessment, with no API key. Results are cached in `data/cache/` (rain for 30 minutes, ground height permanently). If both weather sources fail, the last saved data is used and marked **stale**; with nothing saved, the result is **Unable to Assess**.
-
+**How the data is fetched:** live, at the moment of each assessment, with no API key. Results are cached in `data/cache/` (rain for 30 minutes, ground height permanently). If both weather sources fail, the result is **Unable to Assess**.
 ## References for the risk limits
 
 These are cited in the technical description and are not used as live data:
