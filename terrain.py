@@ -11,6 +11,7 @@ import math
 
 import altair as alt
 import folium
+import pydeck as pdk
 import pandas as pd
 import requests
 import streamlit as st
@@ -18,6 +19,10 @@ import streamlit.components.v1 as components
 from folium.plugins import AntPath
 
 ELEV_URL = "https://api.open-meteo.com/v1/elevation"
+# free open elevation tiles (Terrarium format, from the AWS Open Data "Terrain Tiles"), no key needed
+TERRAIN_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+TEXTURE_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+EXAGGERATION = 2  # heights are doubled in 3D so the valleys are easy to see
 PROFILE_STEPS = 30
 
 TXT = {
@@ -42,6 +47,9 @@ TXT = {
     "y": {"en": "Height above sea level (m)", "ar": "الارتفاع عن سطح البحر (م)"},
     "line_note": {"en": "Straight line between the two points, not the exact wadi channel.",
                   "ar": "خط مستقيم بين النقطتين، مش مجرى الوادي بالزبط."},
+    "btn3d": {"en": "🏔️ See the valley in 3D", "ar": "🏔️ شوف الوادي 3D"},
+    "help3d": {"en": "Drag to move · right-drag (or two fingers) to tilt and turn · heights shown ×2 so the valleys are clear.",
+               "ar": "اسحب للتحريك · اسحب بالزر اليمين (أو بإصبعين) للميلان واللف · الارتفاعات مضاعفة ×2 عشان الوديان تبيّن."},
     "no_elev": {"en": "Height data is not available right now, so the ground profile is hidden.",
                 "ar": "بيانات الارتفاع مش متوفرة هلأ، فرسمة الأرض مخفية."},
 }
@@ -105,6 +113,43 @@ def _map_html(site: tuple, ups: list, heights: dict, lang: str) -> str:
     return m.get_root().render()
 
 
+def _view_3d(site: tuple, ups: list, heights: dict, lang: str) -> None:
+    """Mountains and wadis in 3D, with the site, the upstream points and the way water runs."""
+    z = lambda h: ((h or 0) * EXAGGERATION) + 60  # draw the dots a little above the ground
+    site_h = heights.get("site")
+    dots = [{"pos": [site[1], site[0], z(site_h)], "color": [229, 72, 77], "name": _t("you", lang),
+             "h": f"{site_h:.0f} {_t('m', lang)}" if site_h is not None else ""}]
+    paths = []
+    for label, a, b in ups:
+        h = heights.get(label)
+        counted = h is None or site_h is None or h > site_h
+        dots.append({"pos": [b, a, z(h)], "color": [47, 128, 237] if counted else [203, 213, 225], "name": label,
+                     "h": f"{h:.0f} {_t('m', lang)}" if h is not None else ""})
+        if counted:
+            paths.append({"path": [[b, a, z(h)], [site[1], site[0], z(site_h)]]})
+
+    lats = [site[0]] + [a for _, a, _ in ups]
+    lons = [site[1]] + [b for _, _, b in ups]
+    span = max(max(lats) - min(lats), max(lons) - min(lons), 0.02)
+    zoom = max(9.5, min(13.5, 11.6 - math.log2(span / 0.08)))
+    terrain_layer = pdk.Layer(
+        "TerrainLayer", elevation_data=TERRAIN_TILES, texture=TEXTURE_TILES, max_zoom=14,
+        elevation_decoder={"rScaler": 256 * EXAGGERATION, "gScaler": EXAGGERATION,
+                           "bScaler": EXAGGERATION / 256, "offset": -32768 * EXAGGERATION})
+    path_layer = pdk.Layer("PathLayer", paths, get_path="path", get_color=[14, 165, 233], width_min_pixels=5,
+                           get_width=40, rounded=True, billboard=True)
+    dot_layer = pdk.Layer("ScatterplotLayer", dots, get_position="pos", get_fill_color="color",
+                          get_line_color=[255, 255, 255], stroked=True, line_width_min_pixels=2,
+                          radius_min_pixels=9, radius_max_pixels=15, get_radius=120, pickable=True,
+                          billboard=True)
+    view = pdk.ViewState(latitude=sum(lats) / len(lats), longitude=sum(lons) / len(lons), zoom=zoom,
+                         pitch=58, bearing=-20)
+    st.pydeck_chart(pdk.Deck(layers=[terrain_layer, path_layer, dot_layer], initial_view_state=view,
+                             map_provider=None, map_style=None,
+                             tooltip={"text": "{name}\n{h}"}), height=460)
+    st.caption(_t("help3d", lang) + "  ·  © OpenStreetMap contributors · Terrain Tiles (AWS Open Data, Mapzen)")
+
+
 def show(lat: float, lon: float, ups: list, lang: str) -> None:
     """Draw the terrain map and, when possible, the ground profile. Never raises in front of a citizen."""
     site = (lat, lon)
@@ -118,6 +163,12 @@ def show(lat: float, lon: float, ups: list, lang: str) -> None:
     components.html(_map_html(site, ups, heights, lang), height=430)
     st.markdown(f'<p style="font-size:15px; margin:6px 0 14px 0;">{_t("key", lang) if ups else _t("only_site", lang)}</p>',
                 unsafe_allow_html=True)
+
+    if st.toggle(_t("btn3d", lang), key="show_3d"):
+        try:
+            _view_3d(site, ups, heights, lang)
+        except Exception:
+            st.caption(_t("no_elev", lang))
 
     if not ups:
         return
