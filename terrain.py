@@ -125,8 +125,13 @@ def _view_3d(site: tuple, ups: list, heights: dict, lang: str) -> None:
         counted = h is None or site_h is None or h > site_h
         dots.append({"pos": [b, a, z(h)], "color": [47, 128, 237] if counted else [203, 213, 225], "name": label,
                      "h": f"{h:.0f} {_t('m', lang)}" if h is not None else ""})
-        if counted:
-            paths.append({"path": [[b, a, z(h)], [site[1], site[0], z(site_h)]]})
+        if counted:  # follow the ground between the two points, so the line is never hidden inside a hill
+            line = _line((a, b), site)
+            try:
+                ground = _elevations(tuple((round(x, 5), round(y, 5)) for x, y in line))
+            except Exception:
+                ground = [None] * len(line)
+            paths.append({"path": [[y, x, z(g) + 30] for (x, y), g in zip(line, ground)]})
 
     lats = [site[0]] + [a for _, a, _ in ups]
     lons = [site[1]] + [b for _, _, b in ups]
