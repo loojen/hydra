@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import agent_bridge
+import explain
 import terrain
 from hydra_core.config import AREAS
 from risk_engine.from_tools import upstream_points
@@ -59,7 +60,9 @@ TXT = {
     "check": {"en": "Check My Area", "ar": "تحقق من منطقتي"},
     "need_area": {"en": "Please select an area first.", "ar": "يرجى اختيار منطقة أولاً."},
     "loading": {"en": "Checking rainfall and terrain data…", "ar": "جارٍ فحص بيانات الأمطار والتضاريس…"},
-    "why": {"en": "What the data shows", "ar": "شو بتبيّن البيانات"},
+    "why": {"en": "Why this result?", "ar": "ليش هالنتيجة؟"},
+    "share": {"en": "Share on WhatsApp", "ar": "شارك على واتساب"},
+    "tech": {"en": "Technical details", "ar": "التفاصيل التقنية"},
     "guidance": {"en": "Safety guidance", "ar": "إرشادات السلامة"},
     "time": {"en": "Last analysis", "ar": "آخر تحليل"},
     "quality": {"en": "Data", "ar": "البيانات"},
@@ -252,21 +255,34 @@ if out:
     if quality == "stale":
         st.warning(t("stale"))
 
-    m1, m2 = st.columns(2)
-    m1.markdown(f"**{t('time')}:** {fmt_time(a.get('time'))}")
-    m2.markdown(f"**{t('quality')}:** {QUALITY.get(quality, {'en': quality, 'ar': quality})[L]}")
+    # ---------------- why: plain words with icons, and the rain at each checked point
+    st.markdown(explain.CSS, unsafe_allow_html=True)
+    section(t("why"))
+    if explain.has_details(a) or level == "UNABLE":
+        st.markdown(explain.reasons_html(explain.plain_reasons(a, level, L)), unsafe_allow_html=True)
+        st.markdown(explain.rain_cards_html(a, L), unsafe_allow_html=True)
+    else:  # e.g. demo results, which have no numbers
+        for r in a.get("reasons", []):
+            st.markdown(f"- {r}")
 
-    left, right = st.columns(2)
-    with left:
-        section(t("why"))
+    section(t("guidance"))
+    for line in SAFETY[level][L]:
+        st.markdown(f"- {line}")
+
+    # ---------------- share with family on WhatsApp
+    with st.container(key="wa_share"):
+        st.link_button(f"📤 {t('share')}", explain.whatsapp_url(
+            level, place, RISK[level][L], SUMMARY[level][L].format(place=place), SAFETY[level][L][0], L,
+            demo=bool(out.get("demo"))), width="stretch")
+
+    # ---------------- the exact engine output, for anyone who wants it (judges, staff)
+    with st.expander(t("tech")):
+        st.markdown(f"**{t('time')}:** {fmt_time(a.get('time'))}  \n"
+                    f"**{t('quality')}:** {QUALITY.get(quality, {'en': quality, 'ar': quality})[L]}")
         for r in a.get("reasons", []):
             st.markdown(f"- {r}")
         if a.get("sources"):
             st.caption(f"{t('sources')}: " + ", ".join(a["sources"]))
-    with right:
-        section(t("guidance"))
-        for line in SAFETY[level][L]:
-            st.markdown(f"- {line}")
 
     if out.get("status") == "waiting_approval":
         st.info(t("forwarded"))
