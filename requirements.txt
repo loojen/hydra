@@ -11,3 +11,4 @@ python-dotenv==1.2.4
 tzdata
 fpdf2>=2.7
 streamlit-js-eval>=0.1.7
+folium>=0.17
