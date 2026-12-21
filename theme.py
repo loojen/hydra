@@ -105,30 +105,45 @@ def apply_theme():
                              100% {{ transform: translateY(24px); opacity: 0; }} }}
     @keyframes hydra-flow {{ to {{ stroke-dashoffset: -52; }} }}
 
-    /* square "Check My Area" tile, placed inside the hero */
-    .st-key-home_cta {{ margin-top: -190px !important; margin-inline-start: 44px !important; margin-bottom: 52px;
-                        position: relative; z-index: 2; width: 150px !important; }}
+    /* new home hero: title + map of Jordan */
+    .hero.hero2 {{ padding: 34px 40px 30px; margin-bottom: 14px; }}
+    .hero2 .hero-grid {{ grid-template-columns: 1.1fr 1fr; align-items: center; }}
+    .hero-brand {{ color: #36D6EE; font-size: 30px; font-weight: 800; letter-spacing: 3px; margin-bottom: 18px; direction: ltr;
+                   text-align: start; }}
+    .hero2 .hero-title {{ font-size: 50px; font-weight: 800; line-height: 1.12; letter-spacing: 0; color: #FFFFFF !important;
+                          margin: 0 0 14px 0; overflow-wrap: normal; word-break: keep-all; hyphens: none; }}
+    .hero2 .hero-sub {{ font-size: 21px; color: #D6EAF2 !important; margin: 0; }}
+    .hero2 .hero-visual {{ flex-direction: column; gap: 6px; }}
+    .jordan-map {{ width: 100%; max-width: 330px; height: auto; direction: ltr; }}
+    .jordan-map .jm-dot {{ cursor: help; }}
+    .map-note {{ color: #9FC9DC; font-size: 12.5px; }}
+
+    /* the main button: wide, bright, easy to hit on a phone */
+    .st-key-home_cta {{ margin-bottom: 18px; }}
     .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] {{
-        width: 150px !important; height: 150px; aspect-ratio: 1 / 1;
-        background: {ACCENT} !important; border: none !important; border-radius: 20px !important;
-        box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
+        min-height: 72px; background: #22D3EE !important; border: none !important; border-radius: 16px !important;
+        box-shadow: 0 8px 22px rgba(8, 47, 73, .25);
         transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
         animation: hydra-pulse 1.6s ease-out .6s 2;
     }}
     .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] p {{
-        display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center !important;
-        color: #0B1F33 !important; font-size: 17px !important; font-weight: 800 !important; line-height: 1.25;
-    }}
-    .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] p::before {{
-        content: ""; width: 46px; height: 46px; background: {PIN} center / contain no-repeat;
+        color: #0B1F33 !important; font-size: 22px !important; font-weight: 800 !important;
     }}
     .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"]:hover {{
-        background: #5CCBE5 !important; transform: translateY(-3px); box-shadow: 0 12px 26px rgba(0, 0, 0, .32); }}
-    .st-key-home_cta button:focus-visible {{ outline: 3px solid #FFFFFF; outline-offset: 3px; }}
+        background: #5CE1F3 !important; transform: translateY(-2px); box-shadow: 0 12px 26px rgba(8, 47, 73, .32); }}
+    .st-key-home_cta button:focus-visible {{ outline: 3px solid {ACCENT}; outline-offset: 3px; }}
     @keyframes hydra-pulse {{
-        0%   {{ box-shadow: 0 8px 22px rgba(0,0,0,.28), 0 0 0 0 rgba(54,185,216,.7); }}
-        100% {{ box-shadow: 0 8px 22px rgba(0,0,0,.28), 0 0 0 20px rgba(54,185,216,0); }}
+        0%   {{ box-shadow: 0 8px 22px rgba(8,47,73,.25), 0 0 0 0 rgba(34,211,238,.7); }}
+        100% {{ box-shadow: 0 8px 22px rgba(8,47,73,.25), 0 0 0 18px rgba(34,211,238,0); }}
     }}
+
+    /* "why check your wadi" card */
+    .why-card {{ display: flex; align-items: center; gap: 22px; background: {p['card']}; border: 1px solid {p['border']};
+                 border-radius: 20px; padding: 18px; margin: 0 0 26px 0; box-shadow: 0 4px 14px rgba(15, 42, 68, .06); }}
+    .why-art {{ width: 210px; min-width: 150px; height: auto; border-radius: 16px; direction: ltr; }}
+    .why-text {{ border-inline-start: 4px solid #22D3EE; padding-inline-start: 18px; }}
+    .why-text h3 {{ font-size: 26px; font-weight: 800; margin: 0 0 8px 0; }}
+    .why-text p {{ font-size: 18px; line-height: 1.55; margin: 0; color: {p['muted']} !important; }}
 
     /* the idea behind HYDRA */
     .tagline {{ border-inline-start: 5px solid {ACCENT}; padding-inline-start: 18px; margin: 6px 0 18px 0; }}
@@ -253,11 +268,17 @@ def apply_theme():
         .hero h1 {{ font-size: 38px; }}
         .hero h2 {{ font-size: 20px; }}
         .hero-grid {{ grid-template-columns: 1fr; gap: 0; }}
-        .hero-visual {{ display: none; }}
-        .hero.with-cta .hero-text {{ padding-bottom: 160px; }}
-        .st-key-home_cta {{ margin-top: -178px !important; margin-inline-start: 22px !important; width: 130px !important; }}
-        .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] {{ width: 130px !important; height: 130px; }}
-        .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] p {{ font-size: 15px !important; }}
+        .hero.hero2 {{ padding: 24px 20px; }}
+        .hero2 .hero-grid {{ grid-template-columns: 1.15fr 1fr; gap: 10px; }}
+        .hero-brand {{ font-size: 22px; margin-bottom: 10px; }}
+        .hero2 .hero-title {{ font-size: 25px; }}
+        .hero2 .hero-sub {{ font-size: 16px; }}
+        .map-note {{ display: none; }}
+        .st-key-home_cta .stButton button[data-testid="stBaseButton-primary"] p {{ font-size: 18px !important; }}
+        .why-card {{ gap: 14px; padding: 12px; }}
+        .why-art {{ width: 120px; min-width: 110px; }}
+        .why-text h3 {{ font-size: 20px; }}
+        .why-text p {{ font-size: 15px; }}
         .page-head h1 {{ font-size: 26px; }}
         .tagline h3 {{ font-size: 20px; }}
         .sq-grid {{ gap: 8px; }}
