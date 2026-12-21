@@ -80,7 +80,8 @@ def _map_html(site: tuple, ups: list, heights: dict, lang: str) -> str:
     folium.TileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", name=_t("topo", lang), max_zoom=17,
                      attr='Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)'
                      ).add_to(m)
-    folium.TileLayer("CartoDB positron", name=_t("plain", lang)).add_to(m)
+    folium.TileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", name=_t("plain", lang), max_zoom=19,
+                     attr="&copy; OpenStreetMap contributors").add_to(m)
 
     unit = _t("m", lang)
     site_h = heights.get("site")
@@ -115,7 +116,8 @@ def show(lat: float, lon: float, ups: list, lang: str) -> None:
         pass  # the map still works without heights
 
     components.html(_map_html(site, ups, heights, lang), height=430)
-    st.caption(_t("key", lang) if ups else _t("only_site", lang))
+    st.markdown(f'<p style="font-size:15px; margin:6px 0 14px 0;">{_t("key", lang) if ups else _t("only_site", lang)}</p>',
+                unsafe_allow_html=True)
 
     if not ups:
         return
