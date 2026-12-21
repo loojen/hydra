@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import agent_bridge
+import terrain
 from hydra_core.config import AREAS
 from risk_engine.from_tools import upstream_points
 from simulation import eoc
@@ -70,10 +71,6 @@ TXT = {
     "not_guarantee": {"en": "This is not a guarantee of safety. Conditions can change quickly.",
                       "ar": "هاي مش ضمانة للسلامة، الأحوال ممكن تتغير بسرعة."},
     "map": {"en": "Where HYDRA looked", "ar": "وين فحص HYDRA"},
-    "map_key": {"en": "🔴 Your location   🔵 Points upstream that were checked: rain there can flow down to you.",
-                "ar": "🔴 موقعك   🔵 نقاط أعلى الوادي اللي انفحصت: المطر هناك ممكن ينزل لعندك."},
-    "map_site_only": {"en": "🔴 Your location. No upstream points are known here, so only this spot was checked.",
-                      "ar": "🔴 موقعك. ما في نقاط أعلى الوادي معروفة هون، فانفحص هالمكان بس."},
     "error": {"en": "The check could not be completed.", "ar": "ما قدرنا نكمّل الفحص."},
 }
 
@@ -149,6 +146,8 @@ def in_jordan(lat: float, lon: float) -> bool:
 
 def gps_region():
     """Ask the browser for the location; let the user move the point; return the region or None."""
+    st.markdown('<style>[data-testid="stElementContainer"]:has(iframe[title*="streamlit_js_eval"])'
+                '{height: 0; overflow: hidden; margin: -1rem 0 0 0;}</style>', unsafe_allow_html=True)
     st.caption(f"🔒 {t('gps_privacy')}")
     st.session_state.setdefault("gps_try", 0)
     loc = streamlit_js_eval(js_expressions=GPS_JS, key=f"gps_{st.session_state.gps_try}")
@@ -272,19 +271,19 @@ if out:
     if out.get("status") == "waiting_approval":
         st.info(t("forwarded"))
 
-    # ---------------- map: the site (red) and the upstream points it was compared with (blue)
+    # ---------------- terrain map: the site (red), the upstream points (blue) and the way water runs
     r = a.get("region") or {}
     try:
         lat, lon = float(r["lat"]), float(r["lon"])
-        if -90 <= lat <= 90 and -180 <= lon <= 180:
-            ups = upstream_points(lat, lon)
-            points = pd.DataFrame(
-                [{"lat": lat, "lon": lon, "color": "#e5484d", "size": 900}]
-                + [{"lat": u_lat, "lon": u_lon, "color": "#2f80ed", "size": 700} for _, u_lat, u_lon in ups])
-            section(t("map"))
-            st.map(points, latitude="lat", longitude="lon", color="color", size="size", zoom=10 if ups else 11)
-            st.caption(t("map_key") if ups else t("map_site_only"))
+        valid = -90 <= lat <= 90 and -180 <= lon <= 180
     except (KeyError, TypeError, ValueError):
-        pass  # no usable coordinates: skip the map, never crash in front of a citizen
+        valid = False  # no usable coordinates: skip the map, never crash in front of a citizen
+    if valid:
+        section(t("map"))
+        try:
+            terrain.show(lat, lon, upstream_points(lat, lon), L)
+        except Exception:  # if the terrain view fails, fall back to the simple map
+            st.map(pd.DataFrame([{"lat": lat, "lon": lon}]), latitude="lat", longitude="lon",
+                   color="#e5484d", size=300, zoom=11)
 
 footer()
