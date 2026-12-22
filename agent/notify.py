@@ -98,10 +98,13 @@ def _smtp(user, to, msg, port) -> None:
 
 def _relay(to, subject, text, html) -> None:
     """Ask the Google Apps Script web app to send the email from the owner's Gmail."""
-    resp = requests.post(os.environ["EMAIL_RELAY_URL"], timeout=20, json={
+    resp = requests.post(os.environ["EMAIL_RELAY_URL"], timeout=20, allow_redirects=False, json={
         "secret": os.environ["EMAIL_RELAY_SECRET"], "to": to, "subject": subject, "text": text, "html": html})
-    if not (resp.ok and resp.text.strip().startswith("OK")):
-        raise RuntimeError(f"relay answered {resp.status_code} {resp.text.strip()[:40]}")
+    if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("Location"):
+        resp = requests.get(resp.headers["Location"], timeout=20)
+    answer = resp.text.strip()
+    if not (resp.ok and answer.startswith("OK")):
+        raise RuntimeError(f"relay answered {resp.status_code} {answer[:60]}")
 
 
 def _brevo(user, to, subject, text, html) -> None:
