@@ -82,9 +82,16 @@ def resume(thread_id: str, decision: str, reviewer: str, note: str = "") -> dict
             eoc.log_event(reviewer, "agent_run_recovered", None, f"thread {thread_id}: finished from the saved request")
             if decision != "approve":
                 return {"status": "rejected", "report_id": None, "demo": False, "recovered": True}
+            alert = (saved.get("approval_request") or {}).get("alert")
             report = {**saved["assessment"], "thread_id": thread_id, "decision": "approve", "reviewer": reviewer,
-                      "decided_at": eoc.now(), "action": "send_report_to_eoc"}
-            return {"status": "sent", "report_id": eoc.send_to_eoc(report), "demo": False, "recovered": True}
+                      "decided_at": eoc.now(), "action": "send_report_to_eoc", "alert_message": alert}
+            report_id = eoc.send_to_eoc(report)
+            try:  # the approved alert still goes out by email
+                from notify import send_alert
+                notified = send_alert(alert, saved.get("region_name", ""), report_id, saved["assessment"].get("scenario"))
+            except Exception as e:
+                notified = {"sent": False, "reason": f"error: {e.__class__.__name__}"}
+            return {"status": "sent", "report_id": report_id, "demo": False, "recovered": True, "notified": notified}
         if not isinstance(result, dict):
             result = {"status": "sent" if decision == "approve" else "rejected", "report_id": result}
         return dict(result, demo=False)
