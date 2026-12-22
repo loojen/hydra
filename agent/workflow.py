@@ -1,13 +1,20 @@
 import json
 import os
+import sqlite3
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import datetime
 from typing import TypedDict, List
 from dotenv import load_dotenv
 from langchain_deepseek import ChatDeepSeek
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
+try:  # saves paused runs in a file, so a restart does not lose requests waiting for approval
+    from langgraph.checkpoint.sqlite import SqliteSaver
+except ImportError:
+    SqliteSaver = None
 from langgraph.types import interrupt, Command
 
 # عشان بايثون يشوف مجلدات data و simulation (جنب agent) وملفات agent نفسها،
@@ -21,12 +28,15 @@ from data.elevation import get_elevation
 from data.scenarios import simulated_weather
 from simulation.eoc import send_to_eoc, save_approval_request, record_decision
 from risk_engine.from_tools import upstream_points, assess_from_tools
-from audit_log import write_log
+from audit_log import current_thread, write_log
+from alert_writer import write_alert
+from notify import send_alert
 
 load_dotenv()
 
 try:
-    llm = ChatDeepSeek(model="deepseek-v4-flash")
+    # short timeout: a slow model must never keep a citizen waiting (the agent has safe fallbacks)
+    llm = ChatDeepSeek(model="deepseek-v4-flash", request_timeout=25, max_retries=1)
 except Exception as e:  # no API key: the agent still runs with the default plan
     llm = None
     write_log("llm_unavailable", {"reason": str(e)[:200]})
@@ -60,6 +70,9 @@ class AgentState(TypedDict):
     status: str
     report_id: str
     scenario: str  # test scenario name: only the rain is simulated, everything else is real
+    alert: dict    # alert message drafted by the model and checked by code (only for Elevated Risk)
+    routine: bool  # automatic scan: fixed plan, so routine checks do not spend model credit
+    notified: dict # result of publishing the approved alert (Telegram test channel)
 
 
 def parse_plan(text: str) -> List[dict]:
@@ -81,10 +94,16 @@ def parse_plan(text: str) -> List[dict]:
     return steps
 
 
+def _upstream_names(state) -> str:
+    names = [label for label, _, _ in upstream_points(state["lat"], state["lon"])]
+    return "، ".join(names) if names else "ما في (رح ينفحص المكان نفسه بس)"
+
+
 def plan_node(state: AgentState) -> dict:
     prompt = f"""أنت وكيل لتقييم خطر الفيضانات.
 الهدف: {state['goal']}
-الإحداثيات: خط العرض {state['lat']}، خط الطول {state['lon']}
+المكان: {state.get('region_name') or 'إحداثيات بدون اسم'} (خط العرض {state['lat']}، خط الطول {state['lon']})
+نقاط أعلى الوادي المعروفة لهالمكان: {_upstream_names(state)}
 
 الأدوات المتاحة لجلب البيانات:
 - get_weather: بيانات الأمطار عند الإحداثيات
@@ -95,6 +114,11 @@ def plan_node(state: AgentState) -> dict:
 أجب بصيغة JSON فقط، على شكل قائمة كائنات، بدون أي كلام ثاني. مثال:
 [{{"tool": "get_weather", "reason": "..."}}, {{"tool": "get_elevation", "reason": "..."}}]"""
 
+    if state.get("routine"):
+        # automatic scan every 30 minutes: the fixed plan is enough, and it saves the model's credit.
+        # The model is still used to write the alert if something is found.
+        write_log("plan_routine", {"steps": DEFAULT_PLAN})
+        return {"plan": DEFAULT_PLAN}
     try:
         if llm is None:
             raise RuntimeError("no language model configured")
@@ -118,7 +142,7 @@ def _run_tool(tool, lat, lon):
             "data_quality": "unavailable"
         }
 
-    if not result.get("ok"):
+    if not result.get("ok") and result.get("error") != "outside_coverage_area":  # retrying cannot fix that one
         write_log("tool_retry", {
             "tool": tool,
             "lat": lat,
@@ -126,7 +150,7 @@ def _run_tool(tool, lat, lon):
             "reason": str(result.get("error"))[:200]
         })
 
-        time.sleep(2)
+        time.sleep(1)
 
         try:
             result = TOOLS[tool](lat, lon)
@@ -182,13 +206,17 @@ def execute_plan_node(state: AgentState) -> dict:
             weather = result
         else:
             elevation = result
-        for p in upstream:
-            if scenario and tool == "get_weather":
+        if scenario and tool == "get_weather":
+            for p in upstream:
                 p[key] = simulated_weather(scenario, "upstream")
                 write_log("step_executed", {"tool": tool, "lat": p["lat"], "lon": p["lon"],
                                             "ok": p[key].get("ok"), "scenario": scenario})
-            else:
-                p[key] = _run_tool(tool, p["lat"], p["lon"])
+        elif upstream:
+            # the upstream points are checked at the same time, so a slow source does not add up point by point
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                jobs = [pool.submit(copy_context().run, _run_tool, tool, p["lat"], p["lon"]) for p in upstream]
+                for p, job in zip(upstream, jobs):
+                    p[key] = job.result()
     return {"weather": weather, "elevation": elevation, "upstream": upstream}
 
 
@@ -236,9 +264,20 @@ def assess_node(state: AgentState) -> dict:
     return {"assessment": assessment}
 
 
+def draft_alert_node(state: AgentState) -> dict:
+    # النموذج بيكتب رسالة التنبيه، والكود بيفحص كل رقم فيها. القرار ما بيتغيّر، وما في إرسال قبل موافقة إنسان
+    alert = write_alert(llm, state["assessment"])
+    write_log("alert_drafted", {"by": alert["by"], "problems": alert["problems"]})
+    return {"alert": alert}
+
+
+APPROVAL_QUESTION = "هل توافق على إرسال التقرير لمركز العمليات؟"
+
+
 def request_approval_node(state: AgentState) -> dict:
     # بنحفظ طلب الموافقة بقاعدة EOC بخطوة لحالها، عشان ما ينعاد عند الاستئناف
-    save_approval_request(state["thread_id"], state["assessment"])
+    save_approval_request(state["thread_id"], state["assessment"],
+                          {"message": APPROVAL_QUESTION, "alert": state.get("alert")})
     write_log("approval_requested", {"thread_id": state["thread_id"]})
     return {}
 
@@ -246,7 +285,8 @@ def request_approval_node(state: AgentState) -> dict:
 def approval_node(state: AgentState) -> dict:
     # الوكيل يوقف هون ويعرض للمسؤول شو بده قرار. هاي قاعدة ثابتة، النموذج ما بيقدر يتجاوزها
     answer = interrupt({
-        "question": "هل توافق على إرسال التقرير لمركز العمليات؟",
+        "question": APPROVAL_QUESTION,
+        "alert": state.get("alert"),
         "lat": state["lat"],
         "lon": state["lon"],
         "plan": state["plan"],
@@ -264,6 +304,7 @@ def send_node(state: AgentState) -> dict:
         "decision": "approve",
         "reviewer": state["reviewer"],
         "thread_id": state["thread_id"],
+        "alert_message": state.get("alert"),
     }
     try:
         report_id = send_to_eoc(report)
@@ -271,7 +312,11 @@ def send_node(state: AgentState) -> dict:
         write_log("eoc_send_failed", {"reason": str(e)[:200]})
         return {"status": "send_failed"}
     write_log("report_sent", {"report_id": report_id})
-    return {"status": "sent", "report_id": report_id}
+    # the approved alert goes to the Telegram TEST channel (only after a person approved it)
+    place = state["assessment"].get("region", {}).get("name", "")
+    notified = send_alert(state.get("alert"), place, report_id, state.get("scenario"))
+    write_log("alert_published" if notified["sent"] else "alert_not_published", notified)
+    return {"status": "sent", "report_id": report_id, "notified": notified}
 
 
 def cancel_node(state: AgentState) -> dict:
@@ -286,7 +331,7 @@ def done_node(state: AgentState) -> dict:
 
 
 def route_after_assess(state: AgentState) -> str:
-    return "request_approval" if state["assessment"]["risk_level"] == "Elevated Risk" else "done"
+    return "draft_alert" if state["assessment"]["risk_level"] == "Elevated Risk" else "done"
 
 
 def route_after_approval(state: AgentState) -> str:
@@ -297,6 +342,7 @@ graph = StateGraph(AgentState)
 graph.add_node("plan", plan_node)
 graph.add_node("execute_plan", execute_plan_node)
 graph.add_node("assess", assess_node)
+graph.add_node("draft_alert", draft_alert_node)
 graph.add_node("request_approval", request_approval_node)
 graph.add_node("approval", approval_node)
 graph.add_node("send", send_node)
@@ -306,23 +352,42 @@ graph.add_node("done", done_node)
 graph.set_entry_point("plan")
 graph.add_edge("plan", "execute_plan")
 graph.add_edge("execute_plan", "assess")
-graph.add_conditional_edges("assess", route_after_assess, {"request_approval": "request_approval", "done": "done"})
+graph.add_conditional_edges("assess", route_after_assess, {"draft_alert": "draft_alert", "done": "done"})
+graph.add_edge("draft_alert", "request_approval")
 graph.add_edge("request_approval", "approval")
 graph.add_conditional_edges("approval", route_after_approval, {"send": "send", "cancel": "cancel"})
 graph.add_edge("send", END)
 graph.add_edge("cancel", END)
 graph.add_edge("done", END)
 
-app = graph.compile(checkpointer=MemorySaver())
+# where paused runs are kept: a SQLite file next to the EOC database (override with HYDRA_AGENT_DB)
+AGENT_DB = os.getenv("HYDRA_AGENT_DB") or os.path.join(os.path.dirname(_AGENT_DIR), "simulation", "agent_state.db")
+
+
+def _make_checkpointer():
+    if SqliteSaver is None:
+        write_log("checkpointer_memory_only", {"reason": "langgraph-checkpoint-sqlite is not installed"})
+        return MemorySaver()
+    try:
+        conn = sqlite3.connect(AGENT_DB, check_same_thread=False)  # the website calls the agent from several threads
+        return SqliteSaver(conn)
+    except Exception as e:  # e.g. a read-only disk: keep working, only in memory
+        write_log("checkpointer_memory_only", {"reason": str(e)[:200]})
+        return MemorySaver()
+
+
+CHECKPOINTER = _make_checkpointer()
+app = graph.compile(checkpointer=CHECKPOINTER)
 
 
 def start_run(lat: float, lon: float, thread_id: str = None, region_name: str = None,
-              scenario: str = None) -> dict:
+              scenario: str = None, routine: bool = False) -> dict:
     """بيشغّل الوكيل لحد ما يوقف عند موافقة المسؤول (أو يخلص).
     لوحة المسؤول بتستدعيها بعد ما المواطن يختار منطقة.
     scenario: سيناريو تجريبي (مثلاً "upstream_storm"). المطر بس بيجي من المحاكي، والباقي كله حقيقي."""
     prefix = "sim" if scenario else "run"
     thread_id = thread_id or f"{prefix}-{datetime.now():%Y%m%d-%H%M%S-%f}"
+    current_thread.set(thread_id)  # every log entry of this run carries its id
     config = {"configurable": {"thread_id": thread_id}}
     result = app.invoke({
         "goal": "قيّم خطر الفيضان عند هالإحداثيات",
@@ -331,6 +396,7 @@ def start_run(lat: float, lon: float, thread_id: str = None, region_name: str = 
         "thread_id": thread_id,
         "region_name": region_name,
         "scenario": scenario,
+        "routine": routine,
     }, config)
 
     if "__interrupt__" in result:
@@ -352,6 +418,7 @@ def resume_run(thread_id: str, approved: bool, reviewer: str, note: str = "") ->
     """بتكمّل الوكيل بعد قرار المسؤول. بتحفظ القرار بقاعدة EOC وبتكمل الوكيل.
     ما لازم الواجهة تستدعي record_decision لحالها."""
     config = {"configurable": {"thread_id": thread_id}}
+    current_thread.set(thread_id)
 
     # لازم الوكيل يكون واقف فعلاً عند الموافقة
     snapshot = app.get_state(config)
@@ -371,6 +438,7 @@ def resume_run(thread_id: str, approved: bool, reviewer: str, note: str = "") ->
         "thread_id": thread_id,
         "status": result.get("status"),
         "report_id": result.get("report_id"),
+        "notified": result.get("notified"),
     }
 
 
