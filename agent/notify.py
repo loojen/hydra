@@ -9,7 +9,11 @@ Email, way 1 (free, Gmail over SMTP; some hosts block SMTP):
     ALERT_EMAIL_USER          the Gmail address that sends
     ALERT_EMAIL_APP_PASSWORD  a Gmail "app password" (not the normal password)
     ALERT_EMAILS              recipients, separated by commas
-Email, way 2 (free Brevo plan, over normal HTTPS, used when SMTP fails or is not set up):
+Email, way 2 (free, your own Gmail through a small Google Apps Script, over normal HTTPS):
+    EMAIL_RELAY_URL           the web-app address of the script (docs/email_relay.gs)
+    EMAIL_RELAY_SECRET        a password you choose, written both in the script and here
+    ALERT_EMAILS              recipients, separated by commas
+Email, way 3 (free Brevo plan, over normal HTTPS, used when SMTP fails or is not set up):
     BREVO_API_KEY             API key from brevo.com
     ALERT_EMAIL_USER          the sender address, verified in Brevo
     ALERT_EMAILS              recipients, separated by commas
@@ -36,12 +40,16 @@ def smtp_configured() -> bool:
     return bool(os.getenv("ALERT_EMAIL_USER") and os.getenv("ALERT_EMAIL_APP_PASSWORD") and _list("ALERT_EMAILS"))
 
 
+def relay_configured() -> bool:
+    return bool(os.getenv("EMAIL_RELAY_URL") and os.getenv("EMAIL_RELAY_SECRET") and _list("ALERT_EMAILS"))
+
+
 def brevo_configured() -> bool:
     return bool(os.getenv("BREVO_API_KEY") and os.getenv("ALERT_EMAIL_USER") and _list("ALERT_EMAILS"))
 
 
 def email_configured() -> bool:
-    return smtp_configured() or brevo_configured()
+    return smtp_configured() or relay_configured() or brevo_configured()
 
 
 def sms_configured() -> bool:
@@ -88,6 +96,14 @@ def _smtp(user, to, msg, port) -> None:
             smtp.sendmail(user, [user] + to, msg.as_string())
 
 
+def _relay(to, subject, text, html) -> None:
+    """Ask the Google Apps Script web app to send the email from the owner's Gmail."""
+    resp = requests.post(os.environ["EMAIL_RELAY_URL"], timeout=20, json={
+        "secret": os.environ["EMAIL_RELAY_SECRET"], "to": to, "subject": subject, "text": text, "html": html})
+    if not (resp.ok and resp.text.strip().startswith("OK")):
+        raise RuntimeError(f"relay answered {resp.status_code} {resp.text.strip()[:40]}")
+
+
 def _brevo(user, to, subject, text, html) -> None:
     resp = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
                          headers={"api-key": os.environ["BREVO_API_KEY"], "accept": "application/json"},
@@ -99,8 +115,8 @@ def _brevo(user, to, subject, text, html) -> None:
 
 
 def _send_email(alert, place, report_id, scenario) -> dict:
-    """Gmail on port 465, then 587, then Brevo over HTTPS. Stops at the first one that works."""
-    user, to = os.environ["ALERT_EMAIL_USER"], _list("ALERT_EMAILS")
+    """Gmail SMTP (465, 587), then the Apps Script relay, then Brevo. Stops at the first one that works."""
+    user, to = os.getenv("ALERT_EMAIL_USER", ""), _list("ALERT_EMAILS")
     subject = f"🧪 HYDRA test alert – {place}"
     text = format_message(alert, place, report_id, scenario)
     html = _email_html(alert, place, report_id, scenario)
@@ -121,6 +137,12 @@ def _send_email(alert, place, report_id, scenario) -> dict:
                 break  # the other port will not fix a wrong password
             except Exception as e:
                 tried.append(f"gmail:{port} {e.__class__.__name__}")
+    if relay_configured():
+        try:
+            _relay(to, subject, text, html)
+            return {"sent": True, "count": len(to), "via": "apps-script"}
+        except Exception as e:
+            tried.append(f"relay {str(e)[:60] if isinstance(e, RuntimeError) else e.__class__.__name__}")
     if brevo_configured():
         try:
             _brevo(user, to, subject, text, html)
