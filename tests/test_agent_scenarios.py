@@ -56,3 +56,36 @@ def test_real_runs_are_not_marked_as_scenarios(monkeypatch):
     out = wf.start_run(*IRBID, region_name="Irbid")
     assert out["thread_id"].startswith("run-")
     assert "scenario" not in out["assessment"]
+
+
+def test_paused_runs_survive_a_restart(monkeypatch):
+    """Requests waiting for approval are kept in a file, not only in memory."""
+    assert type(wf.CHECKPOINTER).__name__ == "SqliteSaver"
+    out = _run(monkeypatch, "upstream_storm")
+    # a fresh connection to the same file sees the paused run, as a restarted server would
+    import sqlite3
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    fresh = wf.graph.compile(checkpointer=SqliteSaver(sqlite3.connect(wf.AGENT_DB, check_same_thread=False)))
+    snap = fresh.get_state({"configurable": {"thread_id": out["thread_id"]}})
+    assert "approval" in snap.next
+
+
+def test_lost_run_is_finished_from_the_saved_request(monkeypatch):
+    import agent_bridge
+    from simulation import eoc
+    out = _run(monkeypatch, "upstream_storm")
+    eoc.save_approval_request(out["thread_id"], out["request"]["assessment"])
+    def lost(thread_id, approved, reviewer, note=""):  # same signature as the real resume_run
+        raise RuntimeError("run lost")
+    monkeypatch.setattr(agent_bridge, "_real_resume", lost)
+    result = agent_bridge.resume(out["thread_id"], "approve", "Duty Operator")
+    assert result["status"] == "sent" and result["recovered"] is True
+
+
+def test_every_step_is_logged_in_the_database(monkeypatch):
+    from audit_log import read_log
+    out = _run(monkeypatch, "upstream_storm")
+    events = [e["event"] for e in read_log(out["thread_id"])]
+    for needed in ("plan_fallback_used", "step_executed", "assessed", "approval_requested"):
+        assert needed in events
+        
