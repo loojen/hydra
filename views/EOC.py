@@ -2,6 +2,8 @@
 import pandas as pd
 import streamlit as st
 
+import explain
+import terrain
 from simulation import eoc
 from ui import badge, esc, fmt_time, footer, lang, page_head, section, state_class
 
@@ -18,6 +20,10 @@ TXT = {
     "sub": {"en": "Reports sent by the HYDRA agent after a human approved them, and a log of every step.",
             "ar": "التقارير اللي بعثها وكيل HYDRA بعد موافقة المسؤول، وسجل بكل خطوة."},
     "refresh": {"en": "Refresh", "ar": "تحديث"},
+    "overview": {"en": "All reports on the map", "ar": "كل التقارير على الخريطة"},
+    "legend": {"en": "🔴 Elevated risk · 🟢 No elevated indicators · ⚪ Unable to assess",
+               "ar": "🔴 خطر مرتفع · 🟢 ما في مؤشرات مرتفعة · ⚪ تعذّر التقييم"},
+    "why_plain": {"en": "In plain words", "ar": "بكلام بسيط"},
     "m_reports": {"en": "Reports received", "ar": "التقارير الواصلة"},
     "m_elevated": {"en": "Elevated risk", "ar": "خطر مرتفع"},
     "m_pending": {"en": "Waiting for approval", "ar": "بانتظار الموافقة"},
@@ -74,6 +80,7 @@ def risk_label(level: str) -> str:
 
 # ---------------- header
 page_head(t("title"), t("sub"))
+st.markdown(explain.CSS, unsafe_allow_html=True)
 if st.button(f"↻ {t('refresh')}", key="eoc_refresh"):
     st.rerun()
 
@@ -101,6 +108,14 @@ with tab_reports:
             t("c_risk"): risk_label(r["risk_level"]),
             t("c_reviewer"): r["reviewer"] or "-",
         } for r in reports])
+        section(t("overview"))
+        terrain.reports_map([{
+            "lat": (r.get("report") or {}).get("region", {}).get("lat"),
+            "lon": (r.get("report") or {}).get("region", {}).get("lon"),
+            "level": r["risk_level"],
+            "title": f"{r['region_name']} · {risk_label(r['risk_level'])} · {fmt_time(r['received_at'])}",
+        } for r in reports if isinstance((r.get("report") or {}).get("region"), dict)], L)
+        st.caption(t("legend"))
         st.dataframe(table, hide_index=True, width="stretch")
 
         ids = [r["report_id"] for r in reports]
@@ -118,6 +133,11 @@ with tab_reports:
         st.markdown(f'<div class="result {state_class(level)}"><h2>{esc(risk_label(level))}</h2>'
                     f'<p><b>{esc(t("reasons"))}:</b></p><ul>{reasons}</ul>'
                     f'<p class="meta">{esc(t("not_official"))}</p></div>', unsafe_allow_html=True)
+
+        if explain.has_details(rep):
+            st.markdown(f"**{t('why_plain')}:**")
+            st.markdown(explain.reasons_html(explain.plain_reasons(rep, level, L)), unsafe_allow_html=True)
+            st.markdown(explain.rain_cards_html(rep, L), unsafe_allow_html=True)
 
         quality = str(rep.get("data_quality", "")).lower()
         if quality == "stale":
