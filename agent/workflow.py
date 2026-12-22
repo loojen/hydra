@@ -6,6 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from typing import TypedDict, List
 from dotenv import load_dotenv
 from langchain_deepseek import ChatDeepSeek
@@ -72,7 +73,7 @@ class AgentState(TypedDict):
     scenario: str  # test scenario name: only the rain is simulated, everything else is real
     alert: dict    # alert message drafted by the model and checked by code (only for Elevated Risk)
     routine: bool  # automatic scan: fixed plan, so routine checks do not spend model credit
-    notified: dict # result of publishing the approved alert (Telegram test channel)
+    notified: dict # result of sending the approved alert (email, and SMS if set up)
 
 
 def parse_plan(text: str) -> List[dict]:
@@ -312,7 +313,7 @@ def send_node(state: AgentState) -> dict:
         write_log("eoc_send_failed", {"reason": str(e)[:200]})
         return {"status": "send_failed"}
     write_log("report_sent", {"report_id": report_id})
-    # the approved alert goes to the Telegram TEST channel (only after a person approved it)
+    # the approved alert goes by email (and SMS if set up) to the test list, only after a person approved it
     place = state["assessment"].get("region", {}).get("name", "")
     notified = send_alert(state.get("alert"), place, report_id, state.get("scenario"))
     write_log("alert_published" if notified["sent"] else "alert_not_published", notified)
@@ -386,7 +387,7 @@ def start_run(lat: float, lon: float, thread_id: str = None, region_name: str = 
     لوحة المسؤول بتستدعيها بعد ما المواطن يختار منطقة.
     scenario: سيناريو تجريبي (مثلاً "upstream_storm"). المطر بس بيجي من المحاكي، والباقي كله حقيقي."""
     prefix = "sim" if scenario else "run"
-    thread_id = thread_id or f"{prefix}-{datetime.now():%Y%m%d-%H%M%S-%f}"
+    thread_id = thread_id or f"{prefix}-{datetime.now(ZoneInfo('Asia/Amman')):%Y%m%d-%H%M%S-%f}"
     current_thread.set(thread_id)  # every log entry of this run carries its id
     config = {"configurable": {"thread_id": thread_id}}
     result = app.invoke({
