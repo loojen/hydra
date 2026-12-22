@@ -22,7 +22,6 @@ SMS (optional, Twilio, paid; a trial account can only text numbers verified in T
     ALERT_PHONES              recipients in international form (+9627...), separated by commas
 """
 import os
-import re
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -78,3 +77,108 @@ def _email_html(alert, place, report_id, scenario) -> str:
             f'<p style="background:#FEF3C7;padding:8px 12px;border-radius:8px"><b>🧪 تنبيه تجريبي من HYDRA</b>'
             f'{" (سيناريو محاكاة)" if scenario else ""}</p>'
             f'<p><b>📍 {escape(place)}</b></p><p>{escape(alert.get("ar", ""))}</p></div>'
+            f'<div dir="ltr" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">'
+            f'<p>{escape(alert.get("en", ""))}</p>'
+            f'<p style="color:#64748B;font-size:13px">Student prototype (RoboCraft 2.0.0), not an official warning. '
+            f'Official warnings come from the Civil Defence and the Jordan Meteorological Department. '
+            f'Report {escape(report_id)}.</p></div>')
+
+
+def _smtp(user, to, msg, port) -> None:
+    if port == 465:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+            smtp.login(user, os.environ["ALERT_EMAIL_APP_PASSWORD"])
+            smtp.sendmail(user, [user] + to, msg.as_string())
+    else:  # port 587: plain connection upgraded to TLS
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as smtp:
+            smtp.starttls()
+            smtp.login(user, os.environ["ALERT_EMAIL_APP_PASSWORD"])
+            smtp.sendmail(user, [user] + to, msg.as_string())
+
+
+def _relay(to, subject, text, html) -> None:
+    """Ask the Google Apps Script web app to send the email from the owner's Gmail."""
+    resp = requests.post(os.environ["EMAIL_RELAY_URL"], timeout=20, json={
+        "secret": os.environ["EMAIL_RELAY_SECRET"], "to": to, "subject": subject, "text": text, "html": html})
+    if not (resp.ok and resp.text.strip().startswith("OK")):
+        raise RuntimeError(f"relay answered {resp.status_code} {resp.text.strip()[:40]}")
+
+
+def _brevo(user, to, subject, text, html) -> None:
+    resp = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
+                         headers={"api-key": os.environ["BREVO_API_KEY"], "accept": "application/json"},
+                         json={"sender": {"name": "HYDRA test alerts", "email": user}, "to": [{"email": user}],
+                               "bcc": [{"email": x} for x in to], "subject": subject,
+                               "textContent": text, "htmlContent": html})
+    if resp.status_code not in (200, 201, 202):
+        raise RuntimeError(f"Brevo answered {resp.status_code}")
+
+
+def _send_email(alert, place, report_id, scenario) -> dict:
+    """Gmail SMTP (465, 587), then the Apps Script relay, then Brevo. Stops at the first one that works."""
+    user, to = os.getenv("ALERT_EMAIL_USER", ""), _list("ALERT_EMAILS")
+    subject = f"🧪 HYDRA test alert – {place}"
+    text = format_message(alert, place, report_id, scenario)
+    html = _email_html(alert, place, report_id, scenario)
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = user
+    msg["To"] = user          # recipients go in Bcc, so they do not see each other's addresses
+    msg.attach(MIMEText(text, "plain", "utf-8"))
+    msg.attach(MIMEText(html, "html", "utf-8"))
+    tried = []
+    if smtp_configured():
+        for port in (465, 587):
+            try:
+                _smtp(user, to, msg, port)
+                return {"sent": True, "count": len(to), "via": f"gmail:{port}"}
+            except smtplib.SMTPAuthenticationError:
+                tried.append("gmail: wrong app password")
+                break  # the other port will not fix a wrong password
+            except Exception as e:
+                tried.append(f"gmail:{port} {e.__class__.__name__}")
+    if relay_configured():
+        try:
+            _relay(to, subject, text, html)
+            return {"sent": True, "count": len(to), "via": "apps-script"}
+        except Exception as e:
+            tried.append(f"relay {str(e)[:60] if isinstance(e, RuntimeError) else e.__class__.__name__}")
+    if brevo_configured():
+        try:
+            _brevo(user, to, subject, text, html)
+            return {"sent": True, "count": len(to), "via": "brevo"}
+        except Exception as e:
+            tried.append(f"brevo {str(e)[:60] if isinstance(e, RuntimeError) else e.__class__.__name__}")
+    return {"sent": False, "reason": "; ".join(tried) or "not configured"}
+
+
+def _send_sms(alert, place, scenario) -> dict:
+    sid, token = os.environ["TWILIO_ACCOUNT_SID"], os.environ["TWILIO_AUTH_TOKEN"]
+    body = sms_text(alert, place, scenario)
+    ok, failed = 0, 0
+    for phone in _list("ALERT_PHONES")[:MAX_SMS]:
+        resp = requests.post(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json", timeout=15,
+                             auth=(sid, token), data={"From": os.environ["TWILIO_FROM"], "To": phone, "Body": body})
+        ok, failed = (ok + 1, failed) if resp.status_code in (200, 201) else (ok, failed + 1)
+    return {"sent": ok > 0, "count": ok, "failed": failed}
+
+
+def send_alert(alert: dict, place: str, report_id: str, scenario: str | None = None) -> dict:
+    """{"sent": bool, "reason": str, "email": {...}, "sms": {...}}; never raises, never logs addresses or keys."""
+    if not alert:
+        return {"sent": False, "reason": "no alert message"}
+    result = {}
+    for name, ready, send in (("email", email_configured, lambda: _send_email(alert, place, report_id, scenario)),
+                              ("sms", sms_configured, lambda: _send_sms(alert, place, scenario))):
+        if not ready():
+            result[name] = {"sent": False, "reason": "not configured"}
+            continue
+        try:
+            result[name] = send()
+            if not result[name].get("sent") and name == "email":
+                result[name]["reason"] = "error: " + result[name].get("reason", "")
+        except Exception as e:  # only the error type: no address, number or key ends up in the log
+            result[name] = {"sent": False, "reason": f"error: {e.__class__.__name__}"}
+    sent = any(r.get("sent") for r in result.values())
+    reason = "" if sent else "; ".join(f"{k}: {v.get('reason', 'failed')}" for k, v in result.items())
+    return {"sent": sent, "reason": reason, **result}
