@@ -11,13 +11,29 @@ Student prototype for RoboCraft 2.0.0. HYDRA checks the rain forecast upstream o
 
 ## 1. Try it first (sample case for the judge)
 
-1. Open https://hydra-jordan.streamlit.app
-2. Open **Check My Area**, choose **Wadi Zarqa Ma'in (pilot basin)** and press **Check My Area**.
-3. Read the result: one of **Elevated Risk**, **No Elevated Indicators** or **Unable to Assess**, with the rain figures behind it, the data sources, and a map of the place and the upstream points that were checked.
-4. If the result is **Elevated Risk**, the agent stops and waits. Open **Staff login** in the sidebar and enter the staff password (given to the judges with the submission). Then open **Operator**, type a name, tick the confirmation box and press **Approve and send to EOC** (or reject with a reason).
-5. Open **EOC** and press **Refresh**: the report is there, with a log of the approval request, the decision and the sending, and a button to download the report as a PDF. The agent's own steps (plan, tools, assessment and its evidence trace) are written to `audit_log.jsonl` on the server.
+1. Open https://hydra-jordan.streamlit.app and press the big button **Check flood risk in my area**.
+2. The browser asks for your location (like a phone app). Press **Allow**: your point appears on a map, with its accuracy, and you can move it by hand. You can also pick an area from the list instead, e.g. **Wadi Zarqa Ma'in (pilot basin)** or **Irbid**.
+3. Press **Check My Area** and read the result:
+   - one of **Elevated Risk**, **No Elevated Indicators** or **Unable to Assess**;
+   - **Why this result?** in plain words with icons, and a rain card for the site and for each upstream point (rain in the next 6 hours against the 15 mm limit);
+   - safety guidance and a **Share on WhatsApp** button;
+   - **Where HYDRA looked**: a terrain map with the site, the upstream points and an animated line showing the way water runs, a chart of how the ground slopes down to the site, and a **3D view** of the valley.
+4. If the result is **Elevated Risk**, the agent stops and waits. Open **Staff login** in the sidebar and enter the staff password (given to the judges with the submission). On the **Operator** page each request shows the same plain explanation, the map, and **What the agent did**: its real plan and every tool call, with ✅/❌ for each point. Type a name, tick the confirmation box and press **Approve and send to EOC** (or reject with a reason, which is required).
+5. Open **EOC**: the report is on the map of all reports and in the table, with the plain explanation, a log of every step, and a PDF download. The agent's own steps are also written to `audit_log.jsonl` on the server.
 
 **When there is no rain today:** open **Prototype settings** in the sidebar, choose **Demo**, pick the scenario **Storm upstream**, and repeat steps 2–5. Demo results are clearly marked DEMO.
+
+## What each page offers
+
+| Page | For | Main features |
+| --- | --- | --- |
+| **Home** | Everyone | Map of Jordan with the monitored areas, one big button to check your area, "How does a flood reach you?" (animated), key numbers, "What to do in a flood" |
+| **Check My Area** | Citizens | GPS location with permission and manual adjustment, plain-language result, rain cards, WhatsApp share, terrain map, ground profile, 3D valley |
+| **Operator** | Staff (password) | Counters, auto-refresh, plain explanation, agent trace, map, 3-step decision (name, review, approve or reject with reason), today's decisions |
+| **EOC** | Staff (password) | Map of all reports, report details in plain words, audit log, PDF download |
+| **💧 Ask HYDRA** | Everyone | Assistant that explains the site and general flood safety; never gives a risk level |
+
+All pages work in **Arabic and English**, in **light and dark** mode, on phone and laptop.
 
 ## 2. Sample inputs
 
@@ -64,7 +80,7 @@ streamlit run app.py
 python agent/workflow.py
 ```
 
-**Run the tests (18 tests, no internet needed):**
+**Run the tests (19 tests, no internet needed; one of them fails loudly if the real agent cannot load):**
 
 ```bash
 pytest -q
@@ -78,6 +94,9 @@ pytest -q
 4. **Human approval**: on **Elevated Risk** the agent pauses (LangGraph `interrupt`) until a named reviewer approves or rejects on the Operator page.
 5. **EOC simulation** (`simulation/eoc.py`): SQLite database of approval requests, reports and the audit log. Each report can be downloaded as a PDF (`eoc_pdf.py`).
 6. **HYDRA assistant** (`assistant.py`): a chat button that answers questions about the website and about rain and floods in general. It never gives the risk level of a place and never approves reports.
+7. **Plain explanation** (`explain.py`): turns the engine's numbers into simple sentences and rain cards, using the same limits as the engine, so the words always match the decision. It never changes the decision.
+8. **Maps** (`terrain.py`, `jordan_map.py`): terrain map, ground profile and 3D view for each check, the map of all EOC reports, and the outline of Jordan on the home page.
+9. **Agent trace** (`agent_trace.py`): reads the paused run's real state (plan and tool results) to show the admin what the agent did. Read only.
 
 ## 5. Project structure
 
@@ -88,6 +107,10 @@ agent/                 LangGraph agent and its audit log
 agent_bridge.py        Connects the pages to the agent
 assistant.py           HYDRA assistant chat button
 eoc_pdf.py             PDF download of an EOC report
+explain.py             Plain-language explanation, rain cards, WhatsApp link
+terrain.py             Terrain map, ground profile, 3D valley, EOC overview map
+jordan_map.py          Outline of Jordan for the home page
+agent_trace.py         "What the agent did" for the Operator page
 data/                  Weather and elevation tools with cache
 risk_engine/           Risk rules and the link to the data tools
 simulation/eoc.py      EOC database (SQLite)
