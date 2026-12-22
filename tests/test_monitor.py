@@ -106,7 +106,9 @@ def test_email_can_go_through_the_apps_script_relay(monkeypatch):
     monkeypatch.setenv("ALERT_EMAILS", "a@example.com, b@example.com")
     sent = []
     monkeypatch.setattr(notify.requests, "post", lambda url, **k: sent.append(k["json"]) or
-                        type("R", (), {"ok": True, "status_code": 200, "text": "OK"})())
+                        type("R", (), {"ok": False, "status_code": 302, "text": "", "headers": {"Location": "https://echo"}})())
+    monkeypatch.setattr(notify.requests, "get", lambda url, **k:
+                        type("R", (), {"ok": True, "status_code": 200, "text": "OK", "headers": {}})())
     out = notify.send_alert({"ar": "تنبيه", "en": "alert"}, "Irbid", "EOC-1")
     assert out["sent"] is True and out["email"]["via"] == "apps-script"
     assert sent[0]["to"] == ["a@example.com", "b@example.com"] and sent[0]["secret"] == "secret"
