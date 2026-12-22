@@ -78,3 +78,21 @@ def test_a_failing_channel_never_raises(monkeypatch):
     monkeypatch.setattr(notify.smtplib, "SMTP_SSL", lambda *a, **k: (_ for _ in ()).throw(OSError("no network")))
     out = notify.send_alert({"ar": "x", "en": "y"}, "Irbid", "EOC-1")
     assert out["sent"] is False and "OSError" in out["email"]["reason"]
+
+
+def test_email_falls_back_to_brevo_when_smtp_is_blocked(monkeypatch):
+    monkeypatch.setenv("ALERT_EMAIL_USER", "hydra.test@example.com")
+    monkeypatch.setenv("ALERT_EMAIL_APP_PASSWORD", "app-password")
+    monkeypatch.setenv("ALERT_EMAILS", "a@example.com")
+    monkeypatch.setenv("BREVO_API_KEY", "key")
+    monkeypatch.delenv("TWILIO_ACCOUNT_SID", raising=False)
+
+    def blocked(*a, **k):
+        raise notify.smtplib.SMTPServerDisconnected("closed")
+    monkeypatch.setattr(notify.smtplib, "SMTP_SSL", blocked)
+    monkeypatch.setattr(notify.smtplib, "SMTP", blocked)
+    calls = []
+    monkeypatch.setattr(notify.requests, "post", lambda url, **k: calls.append(k["json"]) or type("R", (), {"status_code": 201})())
+    out = notify.send_alert({"ar": "تنبيه", "en": "alert"}, "Irbid", "EOC-1")
+    assert out["sent"] is True and out["email"]["via"] == "brevo"
+    assert calls[0]["bcc"] == [{"email": "a@example.com"}]
