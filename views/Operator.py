@@ -6,6 +6,7 @@ import streamlit as st
 
 import agent_bridge
 import agent_trace
+import monitor
 import explain
 import terrain
 from risk_engine.from_tools import upstream_points
@@ -64,6 +65,16 @@ TXT = {
     "c_note": {"en": "Reason", "ar": "السبب"},
     "d_ok": {"en": "✅ Approved", "ar": "✅ موافقة"},
     "d_no": {"en": "❌ Rejected", "ar": "❌ رفض"},
+    "alert_t": {"en": "Proposed alert message", "ar": "رسالة التنبيه المقترحة"},
+    "alert_ai": {"en": "Written by the AI agent. Every number was checked against the risk engine.",
+                 "ar": "كتبها الوكيل الذكي، وكل رقم فيها انفحص مقابل محرك الخطر."},
+    "alert_tpl": {"en": "Fixed template (the AI draft was not used).", "ar": "قالب ثابت (مسودة الذكاء الاصطناعي ما انستعملت)."},
+    "scan_info": {"en": "🤖 The agent checks all {n} areas by itself every 30 minutes (live data). Last check: {time}.",
+                  "ar": "🤖 الوكيل بيفحص كل المناطق ({n}) لحاله كل 30 دقيقة (بيانات حية). آخر فحص: {time}."},
+    "scan_never": {"en": "not yet", "ar": "لسا ما صار"},
+    "scan_now": {"en": "🔄 Check all areas now", "ar": "🔄 افحص كل المناطق هلّق"},
+    "scan_done": {"en": "Checked {n} areas: {elev} elevated, {skip} skipped (request already waiting).",
+                  "ar": "انفحصت {n} مناطق: {elev} فيها خطر مرتفع، و{skip} انتركت (في طلب بيستنى)."},
     "need_reason": {"en": "Write a reason to reject.", "ar": "اكتب سبب حتى تقدر ترفض."},
 }
 QUALITY = {
@@ -142,6 +153,19 @@ st.markdown(f"""<div class="kpis">
   <div class="kpi no"><div class="n">{len(today) - n_ok}</div><div class="l">❌ {t("k_no")}</div></div>
 </div>""", unsafe_allow_html=True)
 
+# ---------------- automatic monitoring (monitor.py)
+s1, s2 = st.columns([3, 1.2], vertical_alignment="center")
+last_scan = monitor.last_scan_time()
+s1.caption(t("scan_info", n=len(monitor.AREAS), time=fmt_time(last_scan) if last_scan else t("scan_never")))
+if s2.button(t("scan_now"), key="scan_now", width="stretch", disabled=not agent_bridge.AGENT_CONNECTED):
+    with st.spinner("..."):
+        res = monitor.scan_once()
+    st.session_state.scan_msg = t("scan_done", n=len(res), elev=sum(1 for r in res if r.get("level") == "ELEVATED"),
+                                  skip=sum(1 for r in res if r.get("skipped")))
+    st.rerun()
+if st.session_state.get("scan_msg"):
+    st.info(st.session_state.pop("scan_msg"))
+
 c1, c2 = st.columns([2, 1.3], vertical_alignment="bottom")
 reviewer = c1.text_input(f"👤 {t('duty')} · {t('reviewer')}", key="admin_name").strip()
 auto = c2.toggle(t("auto"), key="op_auto", value=True)
@@ -215,6 +239,11 @@ for req in pending:
                 st.markdown(f"- {r}")
             st.markdown(f"**{t('sources')}:** {', '.join(a.get('sources', []))}")
             st.markdown(f"**{t('quality')}:** {QUALITY.get(quality, {'en': quality or '-', 'ar': quality or '-'})[L]}")
+        alert = (req.get("approval_request") or {}).get("alert")
+        if alert:  # the message the agent proposes; nothing is sent to anyone before approval
+            st.markdown(f"**📝 {t('alert_t')}:**")
+            st.info(alert.get(L) or alert.get("en", ""))
+            st.caption(t("alert_ai") if alert.get("by") == "ai" else t("alert_tpl"))
         msg = (req.get("approval_request") or {}).get("message")
         if msg:
             st.markdown(f"**{t('action')}:** {msg}")
