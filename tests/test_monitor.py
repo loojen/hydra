@@ -96,3 +96,17 @@ def test_email_falls_back_to_brevo_when_smtp_is_blocked(monkeypatch):
     out = notify.send_alert({"ar": "تنبيه", "en": "alert"}, "Irbid", "EOC-1")
     assert out["sent"] is True and out["email"]["via"] == "brevo"
     assert calls[0]["bcc"] == [{"email": "a@example.com"}]
+
+
+def test_email_can_go_through_the_apps_script_relay(monkeypatch):
+    for name in ("ALERT_EMAIL_APP_PASSWORD", "BREVO_API_KEY", "TWILIO_ACCOUNT_SID"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("EMAIL_RELAY_URL", "https://script.google.com/macros/s/test/exec")
+    monkeypatch.setenv("EMAIL_RELAY_SECRET", "secret")
+    monkeypatch.setenv("ALERT_EMAILS", "a@example.com, b@example.com")
+    sent = []
+    monkeypatch.setattr(notify.requests, "post", lambda url, **k: sent.append(k["json"]) or
+                        type("R", (), {"ok": True, "status_code": 200, "text": "OK"})())
+    out = notify.send_alert({"ar": "تنبيه", "en": "alert"}, "Irbid", "EOC-1")
+    assert out["sent"] is True and out["email"]["via"] == "apps-script"
+    assert sent[0]["to"] == ["a@example.com", "b@example.com"] and sent[0]["secret"] == "secret"
