@@ -75,6 +75,8 @@ TXT = {
     "scan_now": {"en": "🔄 Check all areas now", "ar": "🔄 افحص كل المناطق هلّق"},
     "scan_done": {"en": "Checked {n} areas: {elev} elevated, {skip} skipped (request already waiting).",
                   "ar": "انفحصت {n} مناطق: {elev} فيها خطر مرتفع، و{skip} انتركت (في طلب بيستنى)."},
+    "mail_ok": {"en": "📧 Alert emailed to {n} people.", "ar": "📧 انبعت التنبيه بالإيميل لـ {n} أشخاص."},
+    "mail_no": {"en": "📧 The alert email was not sent: {why}", "ar": "📧 إيميل التنبيه ما انبعت: {why}"},
     "need_reason": {"en": "Write a reason to reject.", "ar": "اكتب سبب حتى تقدر ترفض."},
 }
 QUALITY = {
@@ -185,6 +187,13 @@ last = st.session_state.pop("admin_last", None)
 if last:
     if last.get("report_id"):
         st.success(t("sent", id=last["report_id"]))
+        note = last.get("notified")
+        if isinstance(note, dict):  # did the approved alert go out by email / SMS?
+            mail = note.get("email") or {}
+            if note.get("sent"):
+                st.info(t("mail_ok", n=mail.get("count", "?")))
+            else:
+                st.warning(t("mail_no", why=note.get("reason") or "-"))
         st.page_link(EOC_PAGE, label=f"🚨 {t('open_eoc')} →")
     else:
         st.info(t("rejected"))
