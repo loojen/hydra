@@ -47,7 +47,11 @@ def start(region: dict, scenario: str = "upstream_storm", demo: bool = False) ->
     if AGENT_CONNECTED and not demo:
         out = _call_real_start(region)
         out["demo"] = False
-    else:
+    elif AGENT_CONNECTED and "scenario" in _params(_real_start):
+        # test scenario through the REAL agent and engine: only the rain is simulated (data/scenarios.py)
+        out = _call_real_start(region, scenario=scenario)
+        out["demo"] = True
+    else:  # the agent is not available: fixed, clearly labelled results so the pages still work
         out = _demo_start(region, scenario)
     if out.get("status") == "waiting_approval":
         # Store the request so it shows on the admin page (safe to call twice).
@@ -85,10 +89,12 @@ def _params(func) -> list[str]:
         return []
 
 
-def _call_real_start(region: dict) -> dict:
+def _call_real_start(region: dict, scenario: str | None = None) -> dict:
     """Call the agent whether it takes start_run(lat, lon) or start_run(region=...)."""
     if "lat" in _params(_real_start):
         extra = {"region_name": region.get("name")} if "region_name" in _params(_real_start) else {}
+        if scenario:
+            extra["scenario"] = scenario
         out = _real_start(region["lat"], region["lon"], **extra)
     else:
         out = _real_start(region=region)
