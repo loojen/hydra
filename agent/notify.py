@@ -5,9 +5,13 @@ TEST from a student prototype. The recipients live only in the app's Secrets (ne
 database), and each channel works on its own: a missing or failing channel never stops the other one
 or the agent.
 
-Email (free, Gmail):
+Email, way 1 (free, Gmail over SMTP; some hosts block SMTP):
     ALERT_EMAIL_USER          the Gmail address that sends
     ALERT_EMAIL_APP_PASSWORD  a Gmail "app password" (not the normal password)
+    ALERT_EMAILS              recipients, separated by commas
+Email, way 2 (free Brevo plan, over normal HTTPS, used when SMTP fails or is not set up):
+    BREVO_API_KEY             API key from brevo.com
+    ALERT_EMAIL_USER          the sender address, verified in Brevo
     ALERT_EMAILS              recipients, separated by commas
 SMS (optional, Twilio, paid; a trial account can only text numbers verified in Twilio):
     TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM
@@ -28,8 +32,16 @@ def _list(name: str) -> list[str]:
     return [x.strip() for x in os.getenv(name, "").split(",") if x.strip()]
 
 
-def email_configured() -> bool:
+def smtp_configured() -> bool:
     return bool(os.getenv("ALERT_EMAIL_USER") and os.getenv("ALERT_EMAIL_APP_PASSWORD") and _list("ALERT_EMAILS"))
+
+
+def brevo_configured() -> bool:
+    return bool(os.getenv("BREVO_API_KEY") and os.getenv("ALERT_EMAIL_USER") and _list("ALERT_EMAILS"))
+
+
+def email_configured() -> bool:
+    return smtp_configured() or brevo_configured()
 
 
 def sms_configured() -> bool:
@@ -52,14 +64,8 @@ def sms_text(alert: dict, place: str, scenario: str | None = None) -> str:
     return f"HYDRA ({tag}) {place}: {alert.get('ar', '')} نموذج طلابي، مش تحذير رسمي."[:300]
 
 
-def _send_email(alert, place, report_id, scenario) -> dict:
-    user, to = os.environ["ALERT_EMAIL_USER"], _list("ALERT_EMAILS")
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"🧪 HYDRA test alert – {place}"
-    msg["From"] = user
-    msg["To"] = user          # recipients go in Bcc, so they do not see each other's addresses
-    text = format_message(alert, place, report_id, scenario)
-    html = (f'<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.7">'
+def _email_html(alert, place, report_id, scenario) -> str:
+    return (f'<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.7">'
             f'<p style="background:#FEF3C7;padding:8px 12px;border-radius:8px"><b>🧪 تنبيه تجريبي من HYDRA</b>'
             f'{" (سيناريو محاكاة)" if scenario else ""}</p>'
             f'<p><b>📍 {escape(place)}</b></p><p>{escape(alert.get("ar", ""))}</p></div>'
@@ -68,12 +74,60 @@ def _send_email(alert, place, report_id, scenario) -> dict:
             f'<p style="color:#64748B;font-size:13px">Student prototype (RoboCraft 2.0.0), not an official warning. '
             f'Official warnings come from the Civil Defence and the Jordan Meteorological Department. '
             f'Report {escape(report_id)}.</p></div>')
+
+
+def _smtp(user, to, msg, port) -> None:
+    if port == 465:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+            smtp.login(user, os.environ["ALERT_EMAIL_APP_PASSWORD"])
+            smtp.sendmail(user, [user] + to, msg.as_string())
+    else:  # port 587: plain connection upgraded to TLS
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as smtp:
+            smtp.starttls()
+            smtp.login(user, os.environ["ALERT_EMAIL_APP_PASSWORD"])
+            smtp.sendmail(user, [user] + to, msg.as_string())
+
+
+def _brevo(user, to, subject, text, html) -> None:
+    resp = requests.post("https://api.brevo.com/v3/smtp/email", timeout=15,
+                         headers={"api-key": os.environ["BREVO_API_KEY"], "accept": "application/json"},
+                         json={"sender": {"name": "HYDRA test alerts", "email": user}, "to": [{"email": user}],
+                               "bcc": [{"email": x} for x in to], "subject": subject,
+                               "textContent": text, "htmlContent": html})
+    if resp.status_code not in (200, 201, 202):
+        raise RuntimeError(f"Brevo answered {resp.status_code}")
+
+
+def _send_email(alert, place, report_id, scenario) -> dict:
+    """Gmail on port 465, then 587, then Brevo over HTTPS. Stops at the first one that works."""
+    user, to = os.environ["ALERT_EMAIL_USER"], _list("ALERT_EMAILS")
+    subject = f"🧪 HYDRA test alert – {place}"
+    text = format_message(alert, place, report_id, scenario)
+    html = _email_html(alert, place, report_id, scenario)
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = user
+    msg["To"] = user          # recipients go in Bcc, so they do not see each other's addresses
     msg.attach(MIMEText(text, "plain", "utf-8"))
     msg.attach(MIMEText(html, "html", "utf-8"))
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
-        smtp.login(user, os.environ["ALERT_EMAIL_APP_PASSWORD"])
-        smtp.sendmail(user, [user] + to, msg.as_string())
-    return {"sent": True, "count": len(to)}
+    tried = []
+    if smtp_configured():
+        for port in (465, 587):
+            try:
+                _smtp(user, to, msg, port)
+                return {"sent": True, "count": len(to), "via": f"gmail:{port}"}
+            except smtplib.SMTPAuthenticationError:
+                tried.append("gmail: wrong app password")
+                break  # the other port will not fix a wrong password
+            except Exception as e:
+                tried.append(f"gmail:{port} {e.__class__.__name__}")
+    if brevo_configured():
+        try:
+            _brevo(user, to, subject, text, html)
+            return {"sent": True, "count": len(to), "via": "brevo"}
+        except Exception as e:
+            tried.append(f"brevo {str(e)[:60] if isinstance(e, RuntimeError) else e.__class__.__name__}")
+    return {"sent": False, "reason": "; ".join(tried) or "not configured"}
 
 
 def _send_sms(alert, place, scenario) -> dict:
@@ -99,6 +153,8 @@ def send_alert(alert: dict, place: str, report_id: str, scenario: str | None = N
             continue
         try:
             result[name] = send()
+            if not result[name].get("sent") and name == "email":
+                result[name]["reason"] = "error: " + result[name].get("reason", "")
         except Exception as e:  # only the error type: no address, number or key ends up in the log
             result[name] = {"sent": False, "reason": f"error: {e.__class__.__name__}"}
     sent = any(r.get("sent") for r in result.values())
