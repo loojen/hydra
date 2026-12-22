@@ -183,7 +183,7 @@ for req in pending:
                   if isinstance(region, dict) and "lat" in region else "")
         st.markdown(f'<div class="req-head {HEAD_CLASS.get(level, "na")}"><h3>{esc(req["region_name"])}</h3>'
                     f'<p>{badge(RISK[level][L], state_class(level))}'
-                    f'{badge("DEMO", "demo") if tid.startswith("demo-") else ""}'
+                    f'{badge("DEMO", "demo") if tid.startswith(("demo-", "sim-")) else ""}'
                     f' {esc(t("requested"))}: {esc(fmt_time(req["requested_at"]))}{esc(coords)}</p></div>',
                     unsafe_allow_html=True)
 
