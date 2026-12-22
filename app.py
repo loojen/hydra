@@ -15,6 +15,19 @@ from ui import is_staff, lang, tt
 st.set_page_config(page_title="HYDRA | Flood Early Warning", page_icon="🌊", layout="wide")
 load_settings()  # loads .env / Streamlit secrets into the environment once
 
+
+@st.cache_resource(show_spinner=False)
+def _start_monitoring() -> bool:
+    """The agent checks every area by itself every 30 minutes (monitor.py). Started once per server."""
+    try:
+        import monitor
+        return monitor.ensure_started()
+    except Exception:
+        return False
+
+
+_start_monitoring()
+
 # -----------------------------
 # SESSION DEFAULTS (same keys as the original app)
 # -----------------------------
@@ -94,4 +107,3 @@ apply_theme()
 from assistant import assistant_button
 assistant_button("en" if lang() == "en" else "ar")
 current.run()
-
