@@ -3,7 +3,12 @@ import streamlit as st
 from brand import icon
 from jordan_map import jordan_map_svg
 from theme import palette
-from ui import CITIZEN_PAGE, EOC_PAGE, OPERATOR_PAGE, STAFF_PAGE, esc, footer, is_staff, lang, tt
+from ui import CITIZEN_PAGE, EOC_PAGE, OPERATOR_PAGE, STAFF_PAGE, active_alerts_banner, esc, footer, is_staff, lang, tt
+
+try:
+    from monitor import last_scan_time, latest_states
+except Exception:  # monitoring not available: the map just shows the areas
+    last_scan_time = latest_states = lambda: None
 
 L = lang()
 P = palette()
@@ -15,6 +20,8 @@ HOME = {
     "why_d": {"en": "Rain upstream can reach your wadi even when the sky above you is clear.",
               "ar": "المطر أعلى الوادي ممكن يوصل لواديك حتى لو السما فوقك صافية."},
     "map_note": {"en": "Dots: the areas HYDRA watches", "ar": "النقاط: المناطق اللي بيراقبها HYDRA"},
+    "map_scan": {"en": "Last automatic check {time} · 🟢 no elevated signs · 🟠 elevated · ⚪ unable",
+                 "ar": "آخر فحص تلقائي {time} · 🟢 ما في مؤشرات · 🟠 خطر مرتفع · ⚪ تعذّر"},
     # the flood story
     "story_t": {"en": "How does a flood reach you?", "ar": "كيف بيوصلك السيل؟"},
     "s1_t": {"en": "Rain on the mountains", "ar": "مطر فوق الجبال"},
@@ -171,6 +178,13 @@ st.markdown(f"""
 </style>
 """, unsafe_allow_html=True)
 
+active_alerts_banner()
+
+# the dots take the colour of the latest automatic check, when there is one
+states = latest_states() or {}
+last = last_scan_time()
+map_note = h("map_scan").format(time=last[11:16]) if last and states else h("map_note")
+
 # ---------------- hero: title on one side, the map of Jordan on the other
 st.markdown(f"""
 <div class="hero hero2">
@@ -180,7 +194,7 @@ st.markdown(f"""
       <h1 class="hero-title">{esc(h("title"))}</h1>
       <p class="hero-sub">{esc(h("sub"))}</p>
     </div>
-    <div class="hero-visual">{jordan_map_svg(L)}<span class="map-note">{esc(h("map_note"))}</span></div>
+    <div class="hero-visual">{jordan_map_svg(L, states)}<span class="map-note">{esc(map_note)}</span></div>
   </div>
 </div>
 """, unsafe_allow_html=True)
