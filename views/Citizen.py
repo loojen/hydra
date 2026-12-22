@@ -10,7 +10,7 @@ import terrain
 from hydra_core.config import AREAS
 from risk_engine.from_tools import upstream_points
 from simulation import eoc
-from ui import demo_banner, esc, fmt_time, footer, lang, page_head, section, state_class
+from ui import active_alerts_banner, demo_banner, esc, fmt_time, footer, lang, page_head, section, state_class
 
 try:  # asks the browser for the location; if the package is missing the GPS option just hides
     from streamlit_js_eval import streamlit_js_eval
@@ -194,6 +194,7 @@ def gps_region():
 
 # ---------------- input
 page_head(t("title"), t("sub"))
+active_alerts_banner()
 
 options = ([GPS] if streamlit_js_eval else []) + list(AREAS) + [OTHER]
 if st.session_state.get("citizen_choice") not in options:  # e.g. coming back to the page
