@@ -2,9 +2,14 @@
 import pandas as pd
 import streamlit as st
 
+import agent_bridge  # noqa: F401  (loads the agent, which makes its log module importable)
 import explain
 import terrain
 from simulation import eoc
+try:
+    from audit_log import read_log
+except ImportError:  # the agent is not available
+    read_log = None
 from ui import badge, esc, fmt_time, footer, lang, page_head, section, state_class
 
 try:  # optional PDF download; the page works without it
@@ -23,6 +28,7 @@ TXT = {
     "overview": {"en": "All reports on the map", "ar": "كل التقارير على الخريطة"},
     "legend": {"en": "🔴 Elevated risk · 🟢 No elevated indicators · ⚪ Unable to assess",
                "ar": "🔴 خطر مرتفع · 🟢 ما في مؤشرات مرتفعة · ⚪ تعذّر التقييم"},
+    "alert_t": {"en": "Approved alert message", "ar": "رسالة التنبيه الموافق عليها"},
     "why_plain": {"en": "In plain words", "ar": "بكلام بسيط"},
     "m_reports": {"en": "Reports received", "ar": "التقارير الواصلة"},
     "m_elevated": {"en": "Elevated risk", "ar": "خطر مرتفع"},
@@ -30,6 +36,12 @@ TXT = {
     "m_log": {"en": "Logged actions", "ar": "عمليات بالسجل"},
     "tab_reports": {"en": "Reports", "ar": "التقارير"},
     "tab_log": {"en": "Audit log", "ar": "سجل العمليات"},
+    "tab_agent": {"en": "🤖 Agent log", "ar": "🤖 سجل الوكيل"},
+    "agent_help": {"en": "Every step the agent took: plans, tool calls, assessments, approvals. Kept in the database.",
+                   "ar": "كل خطوة عملها الوكيل: الخطط، والأدوات، والتقييمات، والموافقات. محفوظة بقاعدة البيانات."},
+    "c_run": {"en": "Run", "ar": "الطلب"},
+    "c_event": {"en": "Step", "ar": "الخطوة"},
+    "only_run": {"en": "Only this run (optional)", "ar": "طلب واحد بس (اختياري)"},
     "none": {"en": "No reports yet. Reports appear here after the admin approves them.",
              "ar": "لا توجد تقارير بعد. التقارير بتظهر هون بعد ما يوافق المسؤول عليها."},
     "open": {"en": "Open report", "ar": "فتح التقرير"},
@@ -94,7 +106,7 @@ c2.metric(t("m_elevated"), sum(1 for r in reports if r["risk_level"] == "ELEVATE
 c3.metric(t("m_pending"), len(pending))
 c4.metric(t("m_log"), len(log))
 
-tab_reports, tab_log = st.tabs([t("tab_reports"), t("tab_log")])
+tab_reports, tab_log, tab_agent = st.tabs([t("tab_reports"), t("tab_log"), t("tab_agent")])
 
 # ---------------- reports
 with tab_reports:
@@ -134,6 +146,10 @@ with tab_reports:
                     f'<p><b>{esc(t("reasons"))}:</b></p><ul>{reasons}</ul>'
                     f'<p class="meta">{esc(t("not_official"))}</p></div>', unsafe_allow_html=True)
 
+        alert = rep.get("alert_message")
+        if isinstance(alert, dict) and (alert.get(L) or alert.get("en")):
+            st.markdown(f"**📢 {t('alert_t')}:**")
+            st.success(alert.get(L) or alert.get("en"))
         if explain.has_details(rep):
             st.markdown(f"**{t('why_plain')}:**")
             st.markdown(explain.reasons_html(explain.plain_reasons(rep, level, L)), unsafe_allow_html=True)
@@ -173,6 +189,23 @@ with tab_log:
             t("c_id"): e["report_id"] or "-",
             t("c_details"): e["details"] or "",
         } for e in log]), hide_index=True, width="stretch")
+    else:
+        st.caption("-")
+
+# ---------------- the agent's own log (from the database, survives restarts)
+with tab_agent:
+    st.caption(t("agent_help"))
+    entries = read_log(limit=300) if read_log else []
+    runs = sorted({e["thread_id"] for e in entries if e["thread_id"]}, reverse=True)
+    only = st.selectbox(t("only_run"), [""] + runs, key="agent_run_filter")
+    shown = [e for e in entries if not only or e["thread_id"] == only]
+    if shown:
+        st.dataframe(pd.DataFrame([{
+            t("c_time"): fmt_time(e["ts"]),
+            t("c_run"): e["thread_id"] or "-",
+            t("c_event"): e["event"],
+            t("c_details"): e["details"] or "",
+        } for e in shown]), hide_index=True, width="stretch")
     else:
         st.caption("-")
 
