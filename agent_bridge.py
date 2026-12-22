@@ -37,7 +37,7 @@ DEMO_RESULTS = {
 }
 
 
-def start(region: dict, scenario: str = "upstream_storm", demo: bool = False) -> dict:
+def start(region: dict, scenario: str = "upstream_storm", demo: bool = False, routine: bool = False) -> dict:
     """Run an assessment. region = {"name": ..., "lat": ..., "lon": ...}
 
     Returns {"thread_id", "assessment", "status", "approval_request", "demo"}.
@@ -45,7 +45,7 @@ def start(region: dict, scenario: str = "upstream_storm", demo: bool = False) ->
     demo=True uses the clearly labelled demo scenarios even when the agent is connected.
     """
     if AGENT_CONNECTED and not demo:
-        out = _call_real_start(region)
+        out = _call_real_start(region, routine=routine)
         out["demo"] = False
     elif AGENT_CONNECTED and "scenario" in _params(_real_start):
         # test scenario through the REAL agent and engine: only the rain is simulated (data/scenarios.py)
@@ -73,8 +73,18 @@ def resume(thread_id: str, decision: str, reviewer: str, note: str = "") -> dict
                 result = _real_resume(thread_id, decision == "approve")
             else:
                 result = _real_resume(thread_id, decision=decision, reviewer=reviewer, note=note)
-        except RuntimeError as exc:  # e.g. the run was lost after a server restart
-            raise ValueError(str(exc)) from exc
+        except RuntimeError as exc:  # the agent's paused run was lost (e.g. a full restart)
+            saved = next((p for p in _all_requests() if p["thread_id"] == thread_id), None)
+            if saved is None:
+                raise ValueError(str(exc)) from exc
+            # the request and its assessment are still saved: finish the person's decision from them
+            eoc.record_decision(thread_id, decision, reviewer, note)
+            eoc.log_event(reviewer, "agent_run_recovered", None, f"thread {thread_id}: finished from the saved request")
+            if decision != "approve":
+                return {"status": "rejected", "report_id": None, "demo": False, "recovered": True}
+            report = {**saved["assessment"], "thread_id": thread_id, "decision": "approve", "reviewer": reviewer,
+                      "decided_at": eoc.now(), "action": "send_report_to_eoc"}
+            return {"status": "sent", "report_id": eoc.send_to_eoc(report), "demo": False, "recovered": True}
         if not isinstance(result, dict):
             result = {"status": "sent" if decision == "approve" else "rejected", "report_id": result}
         return dict(result, demo=False)
@@ -89,12 +99,14 @@ def _params(func) -> list[str]:
         return []
 
 
-def _call_real_start(region: dict, scenario: str | None = None) -> dict:
+def _call_real_start(region: dict, scenario: str | None = None, routine: bool = False) -> dict:
     """Call the agent whether it takes start_run(lat, lon) or start_run(region=...)."""
     if "lat" in _params(_real_start):
         extra = {"region_name": region.get("name")} if "region_name" in _params(_real_start) else {}
         if scenario:
             extra["scenario"] = scenario
+        if routine and "routine" in _params(_real_start):
+            extra["routine"] = True
         out = _real_start(region["lat"], region["lon"], **extra)
     else:
         out = _real_start(region=region)
@@ -107,7 +119,8 @@ def _call_real_start(region: dict, scenario: str | None = None) -> dict:
         if request.get("assessment"):
             out["assessment"] = request["assessment"]
         if out["waiting_for_approval"]:
-            out["approval_request"] = {"message": request.get("question", ""), "plan": request.get("plan", [])}
+            out["approval_request"] = {"message": request.get("question", ""), "plan": request.get("plan", []),
+                                       "alert": request.get("alert")}
     if not out.get("assessment"):
         out.pop("assessment", None)
     out.setdefault("assessment", {
