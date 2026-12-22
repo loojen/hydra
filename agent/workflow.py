@@ -18,6 +18,7 @@ sys.path.insert(0, _AGENT_DIR)
 
 from data.weather import get_weather
 from data.elevation import get_elevation
+from data.scenarios import simulated_weather
 from simulation.eoc import send_to_eoc, save_approval_request, record_decision
 from risk_engine.from_tools import upstream_points, assess_from_tools
 from audit_log import write_log
@@ -58,6 +59,7 @@ class AgentState(TypedDict):
     reviewer: str
     status: str
     report_id: str
+    scenario: str  # test scenario name: only the rain is simulated, everything else is real
 
 
 def parse_plan(text: str) -> List[dict]:
@@ -165,16 +167,28 @@ def execute_plan_node(state: AgentState) -> dict:
     points = upstream_points(state["lat"], state["lon"])
     weather, elevation = {}, {}
     upstream = [{"label": label, "lat": a, "lon": b, "weather": {}, "elevation": {}} for label, a, b in points]
+    scenario = state.get("scenario")
     for step in state["plan"]:
         tool = step["tool"]
         key = "weather" if tool == "get_weather" else "elevation"
-        result = _run_tool(tool, state["lat"], state["lon"])
+        if scenario and tool == "get_weather":
+            # test scenario: the rain comes from the simulator (clearly labelled), all other tools stay real
+            result = simulated_weather(scenario, "site", has_upstream=bool(upstream))
+            write_log("step_executed", {"tool": tool, "lat": state["lat"], "lon": state["lon"],
+                                        "ok": result.get("ok"), "scenario": scenario})
+        else:
+            result = _run_tool(tool, state["lat"], state["lon"])
         if key == "weather":
             weather = result
         else:
             elevation = result
         for p in upstream:
-            p[key] = _run_tool(tool, p["lat"], p["lon"])
+            if scenario and tool == "get_weather":
+                p[key] = simulated_weather(scenario, "upstream")
+                write_log("step_executed", {"tool": tool, "lat": p["lat"], "lon": p["lon"],
+                                            "ok": p[key].get("ok"), "scenario": scenario})
+            else:
+                p[key] = _run_tool(tool, p["lat"], p["lon"])
     return {"weather": weather, "elevation": elevation, "upstream": upstream}
 
 
@@ -184,7 +198,9 @@ def assess_node(state: AgentState) -> dict:
     region = {"name": state.get("region_name") or f"{state['lat']}, {state['lon']}", "lat": state["lat"], "lon": state["lon"]}
     upstream = [(p["label"], p["weather"], p["elevation"]) for p in state.get("upstream", [])]
     assessment = assess_from_tools(region, (state["weather"], state["elevation"]), upstream)
-    write_log("assessed", {"risk_level": assessment["risk_level"]})
+    if state.get("scenario"):
+        assessment["scenario"] = state["scenario"]  # so every page can label it as a test
+    write_log("assessed", {"risk_level": assessment["risk_level"], "scenario": state.get("scenario")})
     try:
         def _q(r):
             r = r or {}
@@ -300,10 +316,13 @@ graph.add_edge("done", END)
 app = graph.compile(checkpointer=MemorySaver())
 
 
-def start_run(lat: float, lon: float, thread_id: str = None, region_name: str = None) -> dict:
+def start_run(lat: float, lon: float, thread_id: str = None, region_name: str = None,
+              scenario: str = None) -> dict:
     """بيشغّل الوكيل لحد ما يوقف عند موافقة المسؤول (أو يخلص).
-    لوحة المسؤول بتستدعيها بعد ما المواطن يختار منطقة."""
-    thread_id = thread_id or f"run-{datetime.now():%Y%m%d-%H%M%S-%f}"
+    لوحة المسؤول بتستدعيها بعد ما المواطن يختار منطقة.
+    scenario: سيناريو تجريبي (مثلاً "upstream_storm"). المطر بس بيجي من المحاكي، والباقي كله حقيقي."""
+    prefix = "sim" if scenario else "run"
+    thread_id = thread_id or f"{prefix}-{datetime.now():%Y%m%d-%H%M%S-%f}"
     config = {"configurable": {"thread_id": thread_id}}
     result = app.invoke({
         "goal": "قيّم خطر الفيضان عند هالإحداثيات",
@@ -311,6 +330,7 @@ def start_run(lat: float, lon: float, thread_id: str = None, region_name: str = 
         "lon": float(lon),
         "thread_id": thread_id,
         "region_name": region_name,
+        "scenario": scenario,
     }, config)
 
     if "__interrupt__" in result:
