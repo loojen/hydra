@@ -14,6 +14,8 @@ except Exception:  # agent not available: the admin panel still works, just with
 W = {
     "plan": {"en": "Planned {n} step(s)", "ar": "خطّط {n} خطوات"},
     "plan_ai": {"en": "plan written by the AI model", "ar": "الخطة كتبها نموذج الذكاء الاصطناعي"},
+    "plan_routine": {"en": "automatic 30-minute scan: fixed plan, to save the model's credit",
+                     "ar": "مسح تلقائي كل 30 دقيقة: خطة ثابتة لتوفير رصيد النموذج"},
     "plan_fb": {"en": "the AI model did not answer, so the safe default plan was used",
                 "ar": "النموذج ما ردّ، فاستعمل الخطة الاحتياطية الآمنة"},
     "get_weather": {"en": "Fetched rainfall", "ar": "جاب بيانات المطر"},
@@ -22,6 +24,11 @@ W = {
     "assess": {"en": "Risk engine decided: {level}", "ar": "محرك الخطر قرّر: {level}"},
     "assess_d": {"en": "fixed rules in code, the AI model does not compute any number",
                  "ar": "قواعد ثابتة بالكود، والنموذج ما بيحسب ولا رقم"},
+    "alert_ai": {"en": "Wrote the alert message", "ar": "كتب رسالة التنبيه"},
+    "alert_ai_d": {"en": "drafted by the AI model, every number checked against the engine",
+                   "ar": "كتبها نموذج الذكاء الاصطناعي، وكل رقم فيها انفحص مقابل المحرك"},
+    "alert_tpl_d": {"en": "the model's draft was not used ({why}), so the fixed template was used",
+                    "ar": "مسودة النموذج ما انقبلت ({why})، فانستعمل القالب الثابت"},
     "wait": {"en": "Stopped and waiting for a human decision", "ar": "وقف وبيستنى قرار إنسان"},
     "wait_d": {"en": "nothing is sent until a person approves", "ar": "ما بينبعث إشي قبل موافقة إنسان"},
     "ok": {"en": "ok", "ar": "تمام"},
@@ -71,6 +78,7 @@ def trace_html(thread_id: str, level_text: str, lang: str) -> str:
 
     plan = s["plan"]
     steps = [("🧠", _w("plan", lang, n=len(plan)),
+              _w("plan_routine", lang) if s.get("routine") else
               _w("plan_fb", lang) if plan == DEFAULT_PLAN else _w("plan_ai", lang), "")]
     for step in plan:
         tool = step.get("tool", "")
@@ -79,6 +87,11 @@ def trace_html(thread_id: str, level_text: str, lang: str) -> str:
             _chip(p.get(key), p.get("label", ""), lang) for p in s.get("upstream", []))
         steps.append(("🛠️", W.get(tool, {}).get(lang, tool), step.get("reason", ""), chips))
     steps.append(("⚖️", _w("assess", lang, level=level_text), _w("assess_d", lang), ""))
+    alert = s.get("alert")
+    if alert:
+        why = "; ".join(alert.get("problems") or []) or "-"
+        steps.append(("📝", _w("alert_ai", lang),
+                      _w("alert_ai_d", lang) if alert.get("by") == "ai" else _w("alert_tpl_d", lang, why=why), ""))
     steps.append(("✋", _w("wait", lang), _w("wait_d", lang), ""))
 
     rows = "".join(
