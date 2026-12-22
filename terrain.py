@@ -50,6 +50,7 @@ TXT = {
     "btn3d": {"en": "🏔️ See the valley in 3D", "ar": "🏔️ شوف الوادي 3D"},
     "help3d": {"en": "Drag to move · right-drag (or two fingers) to tilt and turn · heights shown ×2 so the valleys are clear.",
                "ar": "اسحب للتحريك · اسحب بالزر اليمين (أو بإصبعين) للميلان واللف · الارتفاعات مضاعفة ×2 عشان الوديان تبيّن."},
+    "rep_none": {"en": "No reports yet.", "ar": "ما في تقارير لسا."},
     "no_elev": {"en": "Height data is not available right now, so the ground profile is hidden.",
                 "ar": "بيانات الارتفاع مش متوفرة هلأ، فرسمة الأرض مخفية."},
 }
@@ -155,7 +156,7 @@ def _view_3d(site: tuple, ups: list, heights: dict, lang: str) -> None:
     st.caption(_t("help3d", lang) + "  ·  © OpenStreetMap contributors · Terrain Tiles (AWS Open Data, Mapzen)")
 
 
-def show(lat: float, lon: float, ups: list, lang: str) -> None:
+def show(lat: float, lon: float, ups: list, lang: str, key: str = "show_3d") -> None:
     """Draw the terrain map and, when possible, the ground profile. Never raises in front of a citizen."""
     site = (lat, lon)
     heights = {}
@@ -169,7 +170,7 @@ def show(lat: float, lon: float, ups: list, lang: str) -> None:
     st.markdown(f'<p style="font-size:15px; margin:6px 0 14px 0;">{_t("key", lang) if ups else _t("only_site", lang)}</p>',
                 unsafe_allow_html=True)
 
-    if st.toggle(_t("btn3d", lang), key="show_3d"):
+    if st.toggle(_t("btn3d", lang), key=key):
         try:
             _view_3d(site, ups, heights, lang)
         except Exception:
@@ -215,3 +216,25 @@ def show(lat: float, lon: float, ups: list, lang: str) -> None:
     names = alt.Chart(ends).mark_text(dy=-16, fontWeight="bold").encode(x="km:Q", y="m:Q", text="lbl:N")
     st.altair_chart((area + dots + names).properties(height=230), width="stretch")
     st.caption(_t("line_note", lang))
+
+
+RISK_COLOR = {"ELEVATED": "#EF4444", "NOT_ELEVATED": "#34D399", "UNABLE": "#94A3B8"}
+
+
+def reports_map(points: list, lang: str, height: int = 380) -> None:
+    """Overview for the EOC: one dot per report. points = [{"lat","lon","level","title"}]."""
+    pts = [p for p in points if isinstance(p.get("lat"), (int, float)) and isinstance(p.get("lon"), (int, float))]
+    center, zoom = ((pts[0]["lat"], pts[0]["lon"]), 10) if len(pts) == 1 else ((31.3, 36.4), 7)
+    m = folium.Map(location=center, zoom_start=zoom, tiles=None, control_scale=True)
+    folium.TileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", name=_t("topo", lang), max_zoom=17,
+                     attr='Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)'
+                     ).add_to(m)
+    folium.TileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", name=_t("plain", lang), max_zoom=19,
+                     attr="&copy; OpenStreetMap contributors").add_to(m)
+    for p in pts:
+        folium.CircleMarker((p["lat"], p["lon"]), radius=10, color="#FFFFFF", weight=2, fill=True, fill_opacity=.95,
+                            fill_color=RISK_COLOR.get(p.get("level"), "#94A3B8"), tooltip=p.get("title", "")).add_to(m)
+    if len(pts) > 1:
+        m.fit_bounds([(p["lat"], p["lon"]) for p in pts], padding=(40, 40), max_zoom=11)
+    folium.LayerControl(collapsed=True).add_to(m)
+    components.html(m.get_root().render(), height=height)
