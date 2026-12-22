@@ -2,6 +2,10 @@
 import streamlit as st
 
 import agent_bridge
+import agent_trace
+import explain
+import terrain
+from risk_engine.from_tools import upstream_points
 from simulation import eoc
 from ui import EOC_PAGE, badge, fmt_time, footer, lang, page_head, section, state_class
 
@@ -35,6 +39,19 @@ TXT = {
     "rejected": {"en": "Rejected. Nothing was sent.", "ar": "تم الرفض. ما انبعث شي."},
     "open_eoc": {"en": "Open EOC", "ar": "فتح مركز العمليات"},
     "stale": {"en": "This assessment used saved (older) data.", "ar": "هذا التقييم استعمل بيانات محفوظة (قديمة)."},
+    "agent_err": {"en": "Reason: {err}", "ar": "السبب: {err}"},
+    "why": {"en": "Why the agent stopped", "ar": "ليش الوكيل وقف"},
+    "tab_trace": {"en": "🤖 What the agent did", "ar": "🤖 شو عمل الوكيل"},
+    "tab_map": {"en": "🗺️ Map", "ar": "🗺️ الخريطة"},
+    "tab_tech": {"en": "📄 Technical details", "ar": "📄 التفاصيل التقنية"},
+    "need_reason": {"en": "Write a reason to reject.", "ar": "اكتب سبب حتى تقدر ترفض."},
+}
+QUALITY = {
+    "ok": {"en": "Checks passed", "ar": "اجتازت الفحص"},
+    "stale": {"en": "Saved (older) data", "ar": "بيانات محفوظة (قديمة)"},
+    "degraded": {"en": "Partly missing", "ar": "ناقصة جزئياً"},
+    "unavailable": {"en": "Unavailable", "ar": "غير متوفرة"},
+    "failed": {"en": "Failed checks", "ar": "ما اجتازت الفحص"},
 }
 RISK = {
     "ELEVATED": {"en": "Elevated Risk Indicators", "ar": "مؤشرات خطر مرتفعة"},
@@ -49,10 +66,13 @@ def t(key: str, **kw) -> str:
 
 
 page_head(t("title"), t("sub"))
+st.markdown(explain.CSS + agent_trace.CSS, unsafe_allow_html=True)
 if agent_bridge.AGENT_CONNECTED:
     st.success(t("agent_on"))
-else:
+else:  # say why, so a broken file is noticed at once instead of silently running in demo
     st.warning(t("agent_off"))
+    if agent_bridge.AGENT_ERROR:
+        st.caption(t("agent_err", err=agent_bridge.AGENT_ERROR))
 
 reviewer = st.text_input(t("reviewer"), key="admin_name").strip()
 
@@ -88,13 +108,34 @@ for req in pending:
         if isinstance(region, dict) and "lat" in region:
             st.caption(f"{t('coords')}: {region['lat']}, {region['lon']}")
 
-        st.markdown(f"**{t('reasons')}:**")
-        for r in a.get("reasons", []):
-            st.markdown(f"- {r}")
-        st.markdown(f"**{t('sources')}:** {', '.join(a.get('sources', []))}")
-        st.markdown(f"**{t('quality')}:** {a.get('data_quality', '-')}")
-        if str(a.get("data_quality", "")).lower() == "stale":
+        # why: the same plain words and rain cards the citizen sees
+        st.markdown(f"**{t('why')}:**")
+        if explain.has_details(a):
+            st.markdown(explain.reasons_html(explain.plain_reasons(a, level, L)), unsafe_allow_html=True)
+            st.markdown(explain.rain_cards_html(a, L), unsafe_allow_html=True)
+        else:
+            for r in a.get("reasons", []):
+                st.markdown(f"- {r}")
+        quality = str(a.get("data_quality", "")).lower()
+        if quality == "stale":
             st.warning(t("stale"))
+
+        tab_trace, tab_map, tab_tech = st.tabs([t("tab_trace"), t("tab_map"), t("tab_tech")])
+        with tab_trace:
+            st.markdown(agent_trace.trace_html(tid, RISK[level][L], L), unsafe_allow_html=True)
+        with tab_map:
+            if isinstance(region, dict) and "lat" in region:
+                try:
+                    lat, lon = float(region["lat"]), float(region["lon"])
+                    terrain.show(lat, lon, upstream_points(lat, lon), L, key=f"3d_{tid}")
+                except Exception:
+                    st.caption("-")
+        with tab_tech:
+            st.markdown(f"**{t('reasons')}:**")
+            for r in a.get("reasons", []):
+                st.markdown(f"- {r}")
+            st.markdown(f"**{t('sources')}:** {', '.join(a.get('sources', []))}")
+            st.markdown(f"**{t('quality')}:** {QUALITY.get(quality, {'en': quality or '-', 'ar': quality or '-'})[L]}")
         msg = (req.get("approval_request") or {}).get("message")
         if msg:
             st.markdown(f"**{t('action')}:** {msg}")
@@ -110,8 +151,9 @@ for req in pending:
                 except ValueError as exc:
                     st.error(str(exc))
         with b2:
-            reason = st.text_input(t("reason"), key=f"why_{tid}")
-            if st.button(t("reject"), key=f"rj_{tid}", disabled=not reviewer):
+            reason = st.text_input(t("reason"), key=f"why_{tid}").strip()
+            if st.button(t("reject"), key=f"rj_{tid}", disabled=not (reviewer and reason),
+                         help=None if reason else t("need_reason")):
                 try:
                     st.session_state.admin_last = agent_bridge.resume(tid, "reject", reviewer, reason)
                     st.rerun()
