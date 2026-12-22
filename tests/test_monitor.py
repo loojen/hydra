@@ -38,12 +38,43 @@ def test_routine_scan_does_not_call_the_model(monkeypatch):
     monitor.scan_once()
 
 
-def test_telegram_is_skipped_without_secrets(monkeypatch):
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+def test_messages_are_skipped_without_secrets(monkeypatch):
+    for name in ("ALERT_EMAIL_USER", "ALERT_EMAIL_APP_PASSWORD", "ALERT_EMAILS", "TWILIO_ACCOUNT_SID", "ALERT_PHONES"):
+        monkeypatch.delenv(name, raising=False)
     out = notify.send_alert({"ar": "x", "en": "y"}, "Irbid", "EOC-1")
-    assert out == {"sent": False, "reason": "telegram not configured"}
+    assert out["sent"] is False and out["email"]["reason"] == "not configured" and out["sms"]["reason"] == "not configured"
 
 
-def test_telegram_message_is_always_marked_as_test():
+def test_messages_are_always_marked_as_test():
     text = notify.format_message({"ar": "نص", "en": "text"}, "Irbid", "EOC-1", scenario="upstream_storm")
     assert "TEST" in text and "تجريبي" in text and "not an official warning" in text
+    assert "تجربة" in notify.sms_text({"ar": "نص"}, "Irbid") and len(notify.sms_text({"ar": "x" * 900}, "Irbid")) <= 300
+
+
+def test_email_is_sent_to_hidden_recipients(monkeypatch):
+    sent = {}
+
+    class FakeSMTP:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def login(self, user, password): sent["login"] = user
+        def sendmail(self, frm, to, body): sent.update(frm=frm, to=to, body=body)
+    monkeypatch.setattr(notify.smtplib, "SMTP_SSL", FakeSMTP)
+    monkeypatch.setenv("ALERT_EMAIL_USER", "hydra.test@example.com")
+    monkeypatch.setenv("ALERT_EMAIL_APP_PASSWORD", "app-password")
+    monkeypatch.setenv("ALERT_EMAILS", "a@example.com, b@example.com")
+    monkeypatch.delenv("TWILIO_ACCOUNT_SID", raising=False)
+    out = notify.send_alert({"ar": "تنبيه", "en": "alert"}, "Irbid", "EOC-1")
+    assert out["sent"] is True and out["email"]["count"] == 2
+    assert set(sent["to"]) >= {"a@example.com", "b@example.com"}
+    assert "a@example.com" not in sent["body"].split("Subject")[0]  # not shown in the headers (Bcc)
+
+
+def test_a_failing_channel_never_raises(monkeypatch):
+    monkeypatch.setenv("ALERT_EMAIL_USER", "x@example.com")
+    monkeypatch.setenv("ALERT_EMAIL_APP_PASSWORD", "bad")
+    monkeypatch.setenv("ALERT_EMAILS", "a@example.com")
+    monkeypatch.setattr(notify.smtplib, "SMTP_SSL", lambda *a, **k: (_ for _ in ()).throw(OSError("no network")))
+    out = notify.send_alert({"ar": "x", "en": "y"}, "Irbid", "EOC-1")
+    assert out["sent"] is False and "OSError" in out["email"]["reason"]
