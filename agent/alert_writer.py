@@ -71,10 +71,14 @@ def template(f: dict) -> dict:
     }
 
 
-PROMPT = """You write a short flood alert for the public in Jordan, in Arabic and in English.
+PROMPT = """You write a short flood alert for ordinary people in Jordan (including older people), in Arabic and in English.
 Use ONLY these facts. Do not add any other number, place or claim. Do not say it is official.
-Each version: at most 45 words, calm and clear, tell people to stay away from wadis,
-and to follow the Civil Defence (911). Use Western digits (0-9).
+Keep it simple, like a text message:
+1. One sentence: heavy rain is expected upstream of the place (give only the biggest 6-hour rain number, in mm).
+2. One sentence: water can reach the wadi even if the sky is clear.
+3. One sentence: stay away from wadis and do not cross flowing water; follow the Civil Defence (911).
+Do NOT mention limits, thresholds, peak hours or technical words. At most 40 words each. Use Western digits (0-9).
+The Arabic should be clear and simple (Modern Standard Arabic is fine).
 Facts (JSON): {facts}
 Answer with JSON only: {{"ar": "...", "en": "..."}}"""
 
