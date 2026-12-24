@@ -67,8 +67,7 @@ AREAS: dict[str, Area] = {a.id: a for a in [
     Area(
         id="irbid", name_en="Irbid", name_ar="إربد", kind="urban",
         site=Point(32.556, 35.850, "Irbid city"),
-        upstream=(Point(32.480, 35.860, "Huwwara"), Point(32.520, 35.800, "Kufr Yuba")),
-    ),
+            upstream=(Point(32.480, 35.860, "Huwwara"),),
     Area(
         id="madaba", name_en="Madaba", name_ar="مادبا",
         site=Point(31.718, 35.795, "Madaba city"),
