@@ -1,0 +1,80 @@
+Config: built-in copy of hydra_core/config.py, commit a703f22 (2026-12-24); 9 areas, 29 distinct points, window 6 h
+Thresholds: {'moderate': 5.0, 'high': 15.0, 'severe': 30.0, 'intensity_moderate': 8.0, 'intensity_high': 20.0, 'upstream_contrast_ratio': 2.0, 'min_completeness': 0.9, 'max_plausible_mm_h': 150.0}
+ecmwf_ifs: 29 points fall in 26 distinct grid series
+era5: 29 points fall in 13 distinct grid series
+  ecmwf_ifs: 2018-10-18 .. 2018-11-14, 26 grid cells
+  era5: 2018-10-18 .. 2018-11-14, 13 grid cells
+  ecmwf_ifs: 2017-09-30 .. 2018-05-01, 26 grid cells
+  ecmwf_ifs: 2018-09-30 .. 2019-05-01, 26 grid cells
+  ecmwf_ifs: 2019-09-30 .. 2020-05-01, 26 grid cells
+  ecmwf_ifs: 2020-09-30 .. 2021-05-01, 26 grid cells
+  ecmwf_ifs: 2021-09-30 .. 2022-05-01, 26 grid cells
+  ecmwf_ifs: 2022-09-30 .. 2023-05-01, 26 grid cells
+  ecmwf_ifs: 2023-09-30 .. 2024-05-01, 26 grid cells
+  ecmwf_ifs: 2024-09-30 .. 2025-05-01, 26 grid cells
+  era5: 2017-09-30 .. 2018-05-01, 13 grid cells
+  era5: 2018-09-30 .. 2019-05-01, 13 grid cells
+  era5: 2019-09-30 .. 2020-05-01, 13 grid cells
+  era5: 2020-09-30 .. 2021-05-01, 13 grid cells
+  era5: 2021-09-30 .. 2022-05-01, 13 grid cells
+  era5: 2022-09-30 .. 2023-05-01, 13 grid cells
+  era5: 2023-09-30 .. 2024-05-01, 13 grid cells
+  era5: 2024-09-30 .. 2025-05-01, 13 grid cells
+
+=== 2018 events ===
+2018-10-25 ecmwf_ifs zarqa_main elevated=True  hours= 23 rules=A+C        site6h=  5.4 up6h= 26.7 (Hisban) peak1h=11.0 | alert on at 13:45, on since 2018-10-25 01:00 (12.8 h earlier)
+      episodes: 2018-10-25 01:00 -> 15:00; 2018-10-25 23:00 -> 2018-10-26 05:00
+2018-10-25 ecmwf_ifs dead_sea   elevated=True  hours= 22 rules=A+A-severe+C site6h=  8.3 up6h= 34.3 (Na'ur) peak1h=9.4 | alert on at 13:45, on since 2018-10-25 05:00 (8.8 h earlier)
+      episodes: 2018-10-25 05:00 -> 15:00; 2018-10-25 20:00 -> 2018-10-26 05:00
+2018-10-25 ecmwf_ifs amman      elevated=True  hours= 26 rules=A+C        site6h= 14.8 up6h= 24.3 (Wadi as-Seer) peak1h=8.4 | alert on at 13:45, on since 2018-10-25 02:00 (11.8 h earlier)
+      episodes: 2018-10-25 02:00 -> 16:00; 2018-10-25 19:00 -> 2018-10-26 04:00
+2018-10-25 ecmwf_ifs zarqa      elevated=True  hours= 14 rules=A+C        site6h=  3.3 up6h= 15.9 (Amman (Seil Amman)) peak1h=4.0 | alert on at 13:45, on since 2018-10-25 08:00 (5.8 h earlier)
+      episodes: 2018-10-25 08:00 -> 15:00; 2018-10-25 21:00 -> 2018-10-26 01:00
+2018-10-25 ecmwf_ifs irbid      elevated=True  hours= 13 rules=A+C        site6h=  7.2 up6h= 20.4 (Huwwara) peak1h=6.6 | alert on at 13:45, on since 2018-10-25 08:00 (5.8 h earlier)
+      episodes: 2018-10-25 08:00 -> 15:00; 2018-10-25 19:00 -> 21:00; 2018-10-25 23:00 -> 2018-10-26 00:00
+2018-10-25 ecmwf_ifs madaba     elevated=True  hours=  4 rules=A          site6h= 19.7 up6h=  0.0 () peak1h=7.1 | alert on at 13:45, on since 2018-10-25 10:00 (3.8 h earlier)
+      episodes: 2018-10-25 10:00 -> 13:00
+2018-10-25 ecmwf_ifs mujib      elevated=True  hours= 14 rules=A+C        site6h=  9.6 up6h= 18.8 (Upper Mujib) peak1h=6.1 | alert on at 13:45, on since 2018-10-25 10:00 (3.8 h earlier)
+      episodes: 2018-10-25 10:00 -> 15:00; 2018-10-26 00:00 -> 06:00
+2018-10-25 ecmwf_ifs petra      elevated=False hours=  0 rules=-          site6h= 10.1 up6h= 11.8 (Taybeh road) peak1h=5.4 | no alert
+2018-10-25 era5      zarqa_main elevated=True  hours=  1 rules=C          site6h=  4.3 up6h=  7.3 (Ma'in) peak1h=1.7 | first alert 2018-10-25 23:00 (9.2 h after 13:45)
+      episodes: 2018-10-25 23:00 -> 23:00
+2018-10-25 era5      dead_sea   elevated=False hours=  0 rules=-          site6h=  9.9 up6h=  7.3 (Na'ur) peak1h=2.8 | no alert
+2018-10-25 era5      madaba     elevated=False hours=  0 rules=-          site6h=  7.3 up6h=  0.0 () peak1h=1.7 | no alert
+2018-10-25 era5      mujib      elevated=False hours=  0 rules=-          site6h=  4.3 up6h=  5.2 (Dhiban) peak1h=1.1 | no alert
+2018-10-25 era5      petra      elevated=False hours=  0 rules=-          site6h=  8.3 up6h=  8.3 (Wadi Musa town) peak1h=3.2 | no alert
+2018-11-09 ecmwf_ifs zarqa_main elevated=False hours=  0 rules=-          site6h=  1.1 up6h=  4.0 (Hisban) peak1h=1.9 | 
+2018-11-09 ecmwf_ifs dead_sea   elevated=False hours=  0 rules=-          site6h=  1.0 up6h=  4.1 (Wadi Shu'ayb) peak1h=1.7 | 
+2018-11-09 ecmwf_ifs zarqa      elevated=True  hours=  2 rules=C          site6h=  2.9 up6h=  5.2 (Amman (Seil Amman)) peak1h=2.2 | 
+      episodes: 2018-11-07 10:00 -> 11:00
+2018-11-09 ecmwf_ifs madaba     elevated=False hours=  0 rules=-          site6h=  3.2 up6h=  0.0 () peak1h=1.9 | 
+2018-11-09 ecmwf_ifs mujib      elevated=True  hours=  6 rules=C          site6h=  2.0 up6h=  8.9 (Upper Mujib) peak1h=2.3 | 
+      episodes: 2018-11-09 19:00 -> 2018-11-10 00:00
+2018-11-09 ecmwf_ifs petra      elevated=False hours=  0 rules=-          site6h=  3.9 up6h=  3.9 (Wadi Musa town) peak1h=1.2 | 
+2018-11-09 era5      zarqa_main elevated=False hours=  0 rules=-          site6h=  1.6 up6h=  1.8 (Ma'in) peak1h=0.9 | 
+2018-11-09 era5      dead_sea   elevated=False hours=  0 rules=-          site6h=  2.7 up6h=  1.9 (Wadi Shu'ayb) peak1h=0.9 | 
+2018-11-09 era5      madaba     elevated=False hours=  0 rules=-          site6h=  1.8 up6h=  0.0 () peak1h=0.9 | 
+2018-11-09 era5      mujib      elevated=False hours=  0 rules=-          site6h=  1.6 up6h=  4.0 (Upper Mujib) peak1h=1.0 | 
+2018-11-09 era5      petra      elevated=False hours=  0 rules=-          site6h=  8.0 up6h=  8.0 (Wadi Musa town) peak1h=1.5 | 
+
+=== winters: mean high-risk days per winter (Oct-Apr) ===
+ecmwf_ifs zarqa_main mean= 21.9 (min 13, max 37) A=3.0 onlyC=18.9 severe=0.0 B_without_A_hours=0 C_hours=975 unable_hours=0
+ecmwf_ifs dead_sea   mean= 19.9 (min 8, max 33) A=3.6 onlyC=16.2 severe=0.5 B_without_A_hours=0 C_hours=914 unable_hours=0
+ecmwf_ifs amman      mean= 19.5 (min 12, max 29) A=2.4 onlyC=17.1 severe=0.0 B_without_A_hours=0 C_hours=862 unable_hours=0
+ecmwf_ifs zarqa      mean=  7.5 (min 2, max 14) A=2.2 onlyC=5.2 severe=0.0 B_without_A_hours=0 C_hours=243 unable_hours=0
+ecmwf_ifs irbid      mean= 11.4 (min 4, max 18) A=2.1 onlyC=9.2 severe=0.2 B_without_A_hours=0 C_hours=359 unable_hours=0
+ecmwf_ifs madaba     mean=  1.6 (min 0, max 4) A=1.6 onlyC=0.0 severe=0.0 B_without_A_hours=0 C_hours=0 unable_hours=0
+ecmwf_ifs mujib      mean= 13.9 (min 7, max 23) A=2.9 onlyC=11.0 severe=0.0 B_without_A_hours=0 C_hours=515 unable_hours=0
+ecmwf_ifs petra      mean=  1.0 (min 0, max 3) A=0.1 onlyC=0.9 severe=0.0 B_without_A_hours=0 C_hours=19 unable_hours=0
+ecmwf_ifs aqaba      mean=  4.1 (min 1, max 7) A=0.9 onlyC=3.2 severe=0.1 B_without_A_hours=0 C_hours=139 unable_hours=0
+era5      zarqa_main mean=  3.5 (min 2, max 7) A=0.0 onlyC=3.5 severe=0.0 B_without_A_hours=0 C_hours=125 unable_hours=0
+era5      dead_sea   mean=  1.4 (min 0, max 5) A=0.1 onlyC=1.2 severe=0.0 B_without_A_hours=0 C_hours=50 unable_hours=0
+era5      amman      mean=  0.4 (min 0, max 2) A=0.1 onlyC=0.2 severe=0.0 B_without_A_hours=0 C_hours=3 unable_hours=0
+era5      zarqa      mean=  0.0 (min 0, max 0) A=0.0 onlyC=0.0 severe=0.0 B_without_A_hours=0 C_hours=0 unable_hours=0
+era5      irbid      mean=  0.4 (min 0, max 2) A=0.4 onlyC=0.0 severe=0.0 B_without_A_hours=0 C_hours=0 unable_hours=0
+era5      madaba     mean=  0.0 (min 0, max 0) A=0.0 onlyC=0.0 severe=0.0 B_without_A_hours=0 C_hours=0 unable_hours=0
+era5      mujib      mean=  2.8 (min 1, max 5) A=0.0 onlyC=2.8 severe=0.0 B_without_A_hours=0 C_hours=90 unable_hours=0
+era5      petra      mean=  0.0 (min 0, max 0) A=0.0 onlyC=0.0 severe=0.0 B_without_A_hours=0 C_hours=0 unable_hours=0
+era5      aqaba      mean=  0.9 (min 0, max 2) A=0.2 onlyC=0.6 severe=0.0 B_without_A_hours=0 C_hours=10 unable_hours=0
+
+Results written to C:\Users\mohammad\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\1e7262a5-b830-4b8f-82d6-95ea6f0fba28\66b3c092-a479-4b76-9a57-9becb46bbd3f\scratch-2026-12-25-9ff8e4\hydra-backtest\results

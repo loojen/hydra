@@ -1,0 +1,61 @@
+﻿model,area_id,area_ar,role,label,lat,lon,elevation_m,counted_as_upstream,grid_cell_lat,grid_cell_lon,same_cell_as_site
+ecmwf_ifs,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),site,Zarqa Ma'in outlet / Dead Sea road,31.615,35.585,-113.0,,31.599297,35.568863,
+ecmwf_ifs,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Ma'in,31.685,35.735,834.0,True,31.669594,35.71942,False
+ecmwf_ifs,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Madaba,31.718,35.795,779.0,True,31.669594,35.827335,False
+ecmwf_ifs,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Upper Zarqa Ma'in,31.64,35.68,686.0,True,31.669594,35.71942,False
+ecmwf_ifs,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Hisban,31.79,35.81,847.0,True,31.810192,35.80529,False
+ecmwf_ifs,dead_sea,البحر الميت (السويمة),site,Sweimeh,31.785,35.59,-344.0,,31.810192,35.588943,
+ecmwf_ifs,dead_sea,البحر الميت (السويمة),upstream,Na'ur,31.87,35.82,858.0,True,31.880491,35.848377,False
+ecmwf_ifs,dead_sea,البحر الميت (السويمة),upstream,Wadi Shu'ayb,31.98,35.75,552.0,True,32.021088,35.71773,False
+ecmwf_ifs,dead_sea,البحر الميت (السويمة),upstream,Siyagha / lower Wadi Hisban,31.76,35.7,388.0,True,31.810192,35.697117,False
+ecmwf_ifs,amman,عمّان,site,Downtown Amman (Ras al-Ain),31.952,35.934,774.0,,31.95079,36.0,
+ecmwf_ifs,amman,عمّان,upstream,Sweileh,31.99,35.86,986.0,True,32.021088,35.826298,False
+ecmwf_ifs,amman,عمّان,upstream,Wadi as-Seer,31.9,35.88,931.0,True,31.95079,35.891567,False
+ecmwf_ifs,zarqa,الزرقاء,site,Zarqa city,32.072,36.088,621.0,,32.09139,36.086956,
+ecmwf_ifs,zarqa,الزرقاء,upstream,Amman (Seil Amman),31.985,35.96,824.0,True,32.021088,35.93486,False
+ecmwf_ifs,zarqa,الزرقاء,upstream,Russeifa,32.02,36.03,652.0,True,32.021088,36.043427,False
+ecmwf_ifs,irbid,إربد,site,Irbid city,32.556,35.85,572.0,,32.583477,35.846527,
+ecmwf_ifs,irbid,إربد,upstream,Huwwara,32.48,35.86,758.0,True,32.442883,35.868774,False
+ecmwf_ifs,madaba,مادبا,site,Madaba city,31.718,35.795,779.0,,31.669594,35.827335,
+ecmwf_ifs,madaba,مادبا,upstream,Hisban plateau,31.77,35.83,774.0,False,31.739893,35.870346,False
+ecmwf_ifs,madaba,مادبا,upstream,East Madaba,31.69,35.84,771.0,False,31.669594,35.827335,True
+ecmwf_ifs,mujib,وادي الموجب,site,Mujib outlet,31.466,35.572,-406.0,,31.458698,35.5914,
+ecmwf_ifs,mujib,وادي الموجب,upstream,Dhiban,31.5,35.78,703.0,True,31.528997,35.741627,False
+ecmwf_ifs,mujib,وادي الموجب,upstream,Upper Mujib,31.35,35.75,874.0,True,31.3181,35.721096,False
+ecmwf_ifs,mujib,وادي الموجب,upstream,Wadi Wala junction,31.42,35.9,753.0,True,31.3884,35.87112,False
+ecmwf_ifs,petra,البترا (وادي موسى),site,Petra Siq,30.322,35.444,923.0,,30.333918,35.451347,
+ecmwf_ifs,petra,البترا (وادي موسى),upstream,Wadi Musa town,30.32,35.48,1131.0,True,30.333918,35.451347,True
+ecmwf_ifs,petra,البترا (وادي موسى),upstream,Taybeh road,30.3,35.52,1565.0,True,30.263618,35.51522,False
+ecmwf_ifs,aqaba,العقبة,site,Aqaba city,29.532,35.006,11.0,,29.56063,35.0,
+ecmwf_ifs,aqaba,العقبة,upstream,Wadi Yutm,29.65,35.08,553.0,True,29.70123,35.081207,False
+ecmwf_ifs,aqaba,العقبة,upstream,Upper Wadi Yutm,29.8,35.25,968.0,True,29.771528,35.226482,False
+era5,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),site,Zarqa Ma'in outlet / Dead Sea road,31.615,35.585,-113.0,,31.5,35.5,
+era5,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Ma'in,31.685,35.735,834.0,True,31.75,35.75,False
+era5,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Madaba,31.718,35.795,779.0,True,31.75,35.75,False
+era5,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Upper Zarqa Ma'in,31.64,35.68,686.0,True,31.75,35.75,False
+era5,zarqa_main,وادي زرقاء ماعين (الحوض التجريبي),upstream,Hisban,31.79,35.81,847.0,True,31.75,35.75,False
+era5,dead_sea,البحر الميت (السويمة),site,Sweimeh,31.785,35.59,-344.0,,31.75,35.5,
+era5,dead_sea,البحر الميت (السويمة),upstream,Na'ur,31.87,35.82,858.0,True,31.75,35.75,False
+era5,dead_sea,البحر الميت (السويمة),upstream,Wadi Shu'ayb,31.98,35.75,552.0,True,32.0,35.75,False
+era5,dead_sea,البحر الميت (السويمة),upstream,Siyagha / lower Wadi Hisban,31.76,35.7,388.0,True,31.75,35.75,False
+era5,amman,عمّان,site,Downtown Amman (Ras al-Ain),31.952,35.934,774.0,,32.0,36.0,
+era5,amman,عمّان,upstream,Sweileh,31.99,35.86,986.0,True,32.0,35.75,False
+era5,amman,عمّان,upstream,Wadi as-Seer,31.9,35.88,931.0,True,32.0,36.0,True
+era5,zarqa,الزرقاء,site,Zarqa city,32.072,36.088,621.0,,32.0,36.0,
+era5,zarqa,الزرقاء,upstream,Amman (Seil Amman),31.985,35.96,824.0,True,32.0,36.0,True
+era5,zarqa,الزرقاء,upstream,Russeifa,32.02,36.03,652.0,True,32.0,36.0,True
+era5,irbid,إربد,site,Irbid city,32.556,35.85,572.0,,32.5,35.75,
+era5,irbid,إربد,upstream,Huwwara,32.48,35.86,758.0,True,32.5,35.75,True
+era5,madaba,مادبا,site,Madaba city,31.718,35.795,779.0,,31.75,35.75,
+era5,madaba,مادبا,upstream,Hisban plateau,31.77,35.83,774.0,False,31.75,35.75,True
+era5,madaba,مادبا,upstream,East Madaba,31.69,35.84,771.0,False,31.75,35.75,True
+era5,mujib,وادي الموجب,site,Mujib outlet,31.466,35.572,-406.0,,31.5,35.5,
+era5,mujib,وادي الموجب,upstream,Dhiban,31.5,35.78,703.0,True,31.5,35.75,False
+era5,mujib,وادي الموجب,upstream,Upper Mujib,31.35,35.75,874.0,True,31.25,35.75,False
+era5,mujib,وادي الموجب,upstream,Wadi Wala junction,31.42,35.9,753.0,True,31.5,36.0,False
+era5,petra,البترا (وادي موسى),site,Petra Siq,30.322,35.444,923.0,,30.25,35.5,
+era5,petra,البترا (وادي موسى),upstream,Wadi Musa town,30.32,35.48,1131.0,True,30.25,35.5,True
+era5,petra,البترا (وادي موسى),upstream,Taybeh road,30.3,35.52,1565.0,True,30.25,35.5,True
+era5,aqaba,العقبة,site,Aqaba city,29.532,35.006,11.0,,29.5,35.0,
+era5,aqaba,العقبة,upstream,Wadi Yutm,29.65,35.08,553.0,True,29.75,35.0,False
+era5,aqaba,العقبة,upstream,Upper Wadi Yutm,29.8,35.25,968.0,True,29.75,35.25,False

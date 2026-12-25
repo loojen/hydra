@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>HYDRA backtest: Zarqa Ma'in, 25 Oct 2018</title>
+<style>
+html, body { margin: 0; background: #ffffff; }
+body { width: 1600px; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #191919; }
+.wrap { padding: 26px 56px 22px 56px; }
+h1 { font-size: 29px; font-weight: 600; margin: 0 0 6px; }
+.sub { font-size: 16.5px; color: #666666; line-height: 1.55; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 14px 0 0; font-size: 15px; }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; width: 26px; height: 0; border-top: 2.5px solid; }
+.sw.dash { border-top: 1.5px dashed #666666; }
+.sw.block { width: 14px; height: 14px; border: 0; border-radius: 2px; background: #dc3c3d; }
+.panel h2 { font-size: 16.5px; font-weight: 600; margin: 20px 0 2px; line-height: 1.45; }
+.panel h2 .grid { font-weight: 400; color: #666666; }
+.panel h2 .msg { font-weight: 400; }
+svg { display: block; }
+footer { font-size: 13px; color: #666666; line-height: 1.65; margin-top: 8px; border-top: 1px solid #e7e7e7; padding-top: 8px; }
+footer b { color: #191919; font-weight: 600; }
+</style></head>
+<body><div class="wrap">
+<h1>فاجعة البحر الميت، 25 تشرين الأول 2018: هل كانت قواعد HYDRA ستُطلق التنبيه في وادي زرقاء ماعين؟</h1>
+<p class="sub">مجموع المطر في الساعات الست التالية عند المصب (الموقع) وعند النقاط العليا التي تصب فيه، أي ما كان محرك HYDRA سيقارنه بحدوده في كل ساعة
+لو كانت التوقعات مطابقة لما حدث فعلًا. اللوحتان بالمقياس نفسه؛ الفرق بينهما هو دقة شبكة البيانات فقط.</p>
+<div class="legend"><span class="key"><i class="sw" style="border-color:#257de0"></i>مصب زرقاء ماعين (113 م تحت سطح البحر) · الموقع</span><span class="key"><i class="sw" style="border-color:#f47230"></i>ماعين (834 م) وزرقاء ماعين العليا (686 م) · خلية IFS واحدة</span><span class="key"><i class="sw" style="border-color:#00b894"></i>مادبا (779 م)</span><span class="key"><i class="sw" style="border-color:#f2a600"></i>حسبان (847 م)</span><span class="key"><i class="sw dash"></i>حدود القواعد</span><span class="key"><i class="sw block"></i>ساعة أطلقت فيها القاعدة تنبيهًا</span></div>
+<section class="panel"><h2>ECMWF IFS <span class="grid">(شبكة نحو 9 كم)</span>: <span class="msg">التنبيه يعمل منذ 01:00 بالقاعدة C، وتنضم القاعدة A عند 06:00، أي قبل السيل بنحو 8 ساعات. أعلى مجموع لست ساعات قبل السيل 26.7 مم (حسبان).</span></h2><svg xmlns="http://www.w3.org/2000/svg" width="1488" height="422" viewBox="0 0 1488 422" style="direction:ltr" font-family="&#x27;Segoe UI&#x27;, Tahoma, Arial, sans-serif">
+<line x1="104" x2="1462" y1="232.3" y2="232.3" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="104" x2="1462" y1="146.6" y2="146.6" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="293.5" x2="293.5" y1="18" y2="318" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="1051.4" x2="1051.4" y1="18" y2="318" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="104" x2="1462" y1="60.9" y2="60.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1458.0" y="54.9" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">30 مم · شديد</text>
+<line x1="104" x2="1462" y1="189.4" y2="189.4" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1458.0" y="183.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">15 مم · القاعدة A</text>
+<line x1="104" x2="1462" y1="275.1" y2="275.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1458.0" y="269.1" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">5 مم · حدّ القاعدة C</text>
+<line x1="104" x2="1462" y1="318.0" y2="318.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="94.0" y="322.5" font-size="13" fill="#666666" font-weight="400" text-anchor="end">0</text>
+<text x="94.0" y="236.8" font-size="13" fill="#666666" font-weight="400" text-anchor="end">10</text>
+<text x="94.0" y="151.1" font-size="13" fill="#666666" font-weight="400" text-anchor="end">20</text>
+<text x="94.0" y="65.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">30 مم</text>
+<polyline points="104.0,318.0 135.6,318.0 167.2,318.0 198.7,317.1 230.3,316.3 261.9,310.3 293.5,307.7 325.1,270.9 356.7,198.9 388.2,199.7 419.8,200.6 451.4,206.6 483.0,151.7 514.6,186.9 546.1,252.9 577.7,158.6 609.3,126.9 640.9,125.1 672.5,182.6 704.0,184.3 735.6,190.3 767.2,284.6 798.8,316.3 830.4,318.0 862.0,314.6 893.5,312.9 925.1,310.3 956.7,307.7 988.3,303.4 1019.9,264.9 1051.4,222.9 1083.0,209.1 1114.6,205.7 1146.2,202.3 1177.8,204.9 1209.3,243.4 1240.9,288.9 1272.5,303.4 1304.1,309.4 1335.7,315.4 1367.3,317.1 1398.8,317.1 1430.4,317.1 1462.0,318.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="104.0,318.0 135.6,318.0 167.2,318.0 198.7,318.0 230.3,317.1 261.9,316.3 293.5,315.4 325.1,307.7 356.7,284.6 388.2,284.6 419.8,285.4 451.4,286.3 483.0,281.1 514.6,277.7 546.1,270.0 577.7,222.0 609.3,161.1 640.9,149.1 672.5,154.3 704.0,165.4 735.6,196.3 767.2,244.3 798.8,305.1 830.4,317.1 862.0,313.7 893.5,312.0 925.1,307.7 956.7,299.1 988.3,290.6 1019.9,280.3 1051.4,254.6 1083.0,234.0 1114.6,216.0 1146.2,216.0 1177.8,221.1 1209.3,231.4 1240.9,261.4 1272.5,283.7 1304.1,306.0 1335.7,314.6 1367.3,318.0 1398.8,318.0 1430.4,318.0 1462.0,318.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="104.0,318.0 135.6,318.0 167.2,318.0 198.7,318.0 230.3,318.0 261.9,316.3 293.5,314.6 325.1,299.1 356.7,299.1 388.2,299.1 419.8,299.1 451.4,287.1 483.0,234.9 514.6,204.9 546.1,199.7 577.7,150.0 609.3,89.1 640.9,97.7 672.5,151.7 704.0,196.3 735.6,201.4 767.2,251.1 798.8,312.0 830.4,317.1 862.0,315.4 893.5,313.7 925.1,310.3 956.7,288.9 988.3,276.0 1019.9,230.6 1051.4,198.9 1083.0,184.3 1114.6,164.6 1146.2,175.7 1177.8,185.1 1209.3,230.6 1240.9,264.0 1272.5,281.1 1304.1,304.3 1335.7,314.6 1367.3,318.0 1398.8,318.0 1430.4,318.0 1462.0,318.0" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="104.0,318.0 135.6,318.0 167.2,318.0 198.7,318.0 230.3,318.0 261.9,318.0 293.5,318.0 325.1,317.1 356.7,314.6 388.2,314.6 419.8,314.6 451.4,314.6 483.0,314.6 514.6,315.4 546.1,301.7 577.7,282.0 609.3,271.7 640.9,271.7 672.5,271.7 704.0,271.7 735.6,288.0 767.2,307.7 798.8,318.0 830.4,318.0 862.0,318.0 893.5,316.3 925.1,314.6 956.7,312.0 988.3,307.7 1019.9,291.4 1051.4,287.1 1083.0,287.1 1114.6,277.7 1146.2,274.3 1177.8,276.9 1209.3,293.1 1240.9,297.4 1272.5,299.1 1304.1,310.3 1335.7,316.3 1367.3,318.0 1398.8,318.0 1430.4,318.0 1462.0,318.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="104" y="330" width="1358" height="14" fill="#f4f4f4" rx="2"/>
+<rect x="484.0" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="515.6" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="578.7" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="610.3" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="641.9" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="673.5" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="705.0" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1084.0" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1115.6" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1147.2" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1178.8" y="330" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<text x="94.0" y="342.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">القاعدة A</text>
+<rect x="104" y="348" width="1358" height="14" fill="#f4f4f4" rx="2"/>
+<rect x="326.1" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="357.7" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="389.2" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="420.8" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="452.4" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="484.0" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="515.6" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="547.1" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="578.7" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="610.3" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="641.9" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="673.5" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="705.0" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="736.6" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="768.2" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1020.9" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1052.4" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1084.0" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1115.6" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1147.2" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1178.8" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1210.3" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<rect x="1241.9" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<text x="94.0" y="360.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">القاعدة C</text>
+<line x1="727.7" x2="727.7" y1="12" y2="362" stroke="#191919" stroke-width="1.5"/>
+<text x="734.7" y="30.0" font-size="14" fill="#191919" font-weight="600" text-anchor="end" direction="rtl">السيل نحو 13:45</text>
+<text x="656.7" y="302.6" font-size="14" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">الموقع: 5.4 مم</text>
+<text x="372.4" y="160.3" font-size="14" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">ماعين + زرقاء ماعين العليا</text>
+<circle cx="609.3" cy="89.1" r="4.5" fill="#f2a600" stroke="#ffffff" stroke-width="2"/>
+<text x="597.3" y="84.0" font-size="14" fill="#191919" font-weight="600" text-anchor="start" direction="rtl">حسبان: 26.7 مم</text>
+<line x1="704.0" y1="165.4" x2="798.8" y2="133.0" stroke="#666666" stroke-width="1"/>
+<circle cx="704.0" cy="165.4" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="798.8" y="138.0" font-size="14" fill="#191919" font-weight="600" text-anchor="end" direction="rtl">مادبا</text>
+<line x1="104.0" x2="104.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="104.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">18:00</text>
+<text x="104.0" y="402.0" font-size="13" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">24 تشرين الأول</text>
+<line x1="293.5" x2="293.5" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="293.5" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">00:00</text>
+<text x="293.5" y="402.0" font-size="13" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">25 تشرين الأول</text>
+<line x1="483.0" x2="483.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="483.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">06:00</text>
+<line x1="672.5" x2="672.5" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="672.5" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">12:00</text>
+<line x1="862.0" x2="862.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="862.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">18:00</text>
+<line x1="1051.4" x2="1051.4" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="1051.4" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">00:00</text>
+<text x="1051.4" y="402.0" font-size="13" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">26 تشرين الأول</text>
+<line x1="1272.5" x2="1272.5" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="1272.5" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">06:00</text>
+<line x1="1462.0" x2="1462.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="1462.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">12:00</text>
+</svg></section><section class="panel"><h2>ERA5 <span class="grid">(شبكة نحو 25 كم)</span>: <span class="msg">لا تنبيه قبل السيل، فأعلى مجموع لست ساعات قبله 3.6 مم فقط في أي نقطة. أول تنبيه 23:00 بالقاعدة C، بعد السيل بنحو 9 ساعات.</span></h2><svg xmlns="http://www.w3.org/2000/svg" width="1488" height="422" viewBox="0 0 1488 422" style="direction:ltr" font-family="&#x27;Segoe UI&#x27;, Tahoma, Arial, sans-serif">
+<line x1="104" x2="1462" y1="232.3" y2="232.3" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="104" x2="1462" y1="146.6" y2="146.6" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="293.5" x2="293.5" y1="18" y2="318" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="1051.4" x2="1051.4" y1="18" y2="318" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="104" x2="1462" y1="60.9" y2="60.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1458.0" y="54.9" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">30 مم · شديد</text>
+<line x1="104" x2="1462" y1="189.4" y2="189.4" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1458.0" y="183.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">15 مم · القاعدة A</text>
+<line x1="104" x2="1462" y1="275.1" y2="275.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1458.0" y="269.1" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">5 مم · حدّ القاعدة C</text>
+<line x1="104" x2="1462" y1="318.0" y2="318.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="94.0" y="322.5" font-size="13" fill="#666666" font-weight="400" text-anchor="end">0</text>
+<text x="94.0" y="236.8" font-size="13" fill="#666666" font-weight="400" text-anchor="end">10</text>
+<text x="94.0" y="151.1" font-size="13" fill="#666666" font-weight="400" text-anchor="end">20</text>
+<text x="94.0" y="65.4" font-size="13" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">30 مم</text>
+<polyline points="104.0,318.0 135.6,318.0 167.2,318.0 198.7,318.0 230.3,318.0 261.9,318.0 293.5,318.0 325.1,318.0 356.7,318.0 388.2,318.0 419.8,318.0 451.4,318.0 483.0,318.0 514.6,318.0 546.1,303.4 577.7,292.3 609.3,287.1 640.9,287.1 672.5,287.1 704.0,287.1 735.6,301.7 767.2,312.9 798.8,318.0 830.4,318.0 862.0,314.6 893.5,311.1 925.1,308.6 956.7,294.9 988.3,282.9 1019.9,274.3 1051.4,273.4 1083.0,267.4 1114.6,255.4 1146.2,258.9 1177.8,266.6 1209.3,275.1 1240.9,279.4 1272.5,288.9 1304.1,303.4 1335.7,313.7 1367.3,318.0 1398.8,318.0 1430.4,318.0 1462.0,318.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="104.0,318.0 135.6,318.0 167.2,318.0 198.7,318.0 230.3,318.0 261.9,318.0 293.5,318.0 325.1,318.0 356.7,318.0 388.2,318.0 419.8,318.0 451.4,318.0 483.0,318.0 514.6,318.0 546.1,316.3 577.7,314.6 609.3,314.6 640.9,314.6 672.5,314.6 704.0,314.6 735.6,316.3 767.2,318.0 798.8,318.0 830.4,318.0 862.0,316.3 893.5,316.3 925.1,312.9 956.7,308.6 988.3,303.4 1019.9,298.3 1051.4,293.1 1083.0,285.4 1114.6,281.1 1146.2,282.0 1177.8,284.6 1209.3,289.7 1240.9,296.6 1272.5,304.3 1304.1,312.0 1335.7,315.4 1367.3,318.0 1398.8,318.0 1430.4,318.0 1462.0,318.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="104" y="330" width="1358" height="14" fill="#f4f4f4" rx="2"/>
+<text x="94.0" y="342.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">القاعدة A</text>
+<rect x="104" y="348" width="1358" height="14" fill="#f4f4f4" rx="2"/>
+<rect x="1020.9" y="348" width="29.6" height="14" fill="#dc3c3d" rx="2"/>
+<text x="94.0" y="360.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start" direction="rtl">القاعدة C</text>
+<line x1="727.7" x2="727.7" y1="12" y2="362" stroke="#191919" stroke-width="1.5"/>
+<text x="734.7" y="30.0" font-size="14" fill="#191919" font-weight="600" text-anchor="end" direction="rtl">السيل نحو 13:45</text>
+<text x="1114.6" y="234.9" font-size="14" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">النقاط العليا الأربع في خلية واحدة</text>
+<text x="1130.4" y="303.4" font-size="14" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">المصب (الموقع)</text>
+<line x1="104.0" x2="104.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="104.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">18:00</text>
+<text x="104.0" y="402.0" font-size="13" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">24 تشرين الأول</text>
+<line x1="293.5" x2="293.5" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="293.5" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">00:00</text>
+<text x="293.5" y="402.0" font-size="13" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">25 تشرين الأول</text>
+<line x1="483.0" x2="483.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="483.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">06:00</text>
+<line x1="672.5" x2="672.5" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="672.5" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">12:00</text>
+<line x1="862.0" x2="862.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="862.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">18:00</text>
+<line x1="1051.4" x2="1051.4" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="1051.4" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">00:00</text>
+<text x="1051.4" y="402.0" font-size="13" fill="#191919" font-weight="600" text-anchor="middle" direction="rtl">26 تشرين الأول</text>
+<line x1="1272.5" x2="1272.5" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="1272.5" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">06:00</text>
+<line x1="1462.0" x2="1462.0" y1="366" y2="371" stroke="#c2c2c2"/>
+<text x="1462.0" y="384.0" font-size="13" fill="#666666" font-weight="400" text-anchor="middle">12:00</text>
+</svg></section>
+<footer>
+<b>القواعد:</b> A = مجموع 15 مم أو أكثر خلال 6 ساعات في أي نقطة؛ C = نقطة عليا تتلقى 5 مم أو أكثر وضعف ما يتلقاه الموقع على الأقل؛
+B (20 مم أو أكثر في ساعة واحدة) لم تنطلق في أي ساعة هنا. كل خانة في الشريط الأحمر ساعة واحدة كان الفحص الآلي سيُظهر فيها «خطر مرتفع».<br>
+<b>المصادر:</b> أمطار ساعية من Open-Meteo Historical Weather API (ECMWF IFS وERA5)؛ القواعد كما في risk_engine/assessment.py والنقاط كما في hydra_core/config.py
+(الالتزام a703f22 بتاريخ 24 كانون الأول 2026)؛ وقت السيل من رواية قناة المملكة (وصلت الحافلة 11:30، وتغيّر الطقس فجأة نحو 13:45، وأول بلاغ للدفاع المدني 14:33). التوقيت محلي للأردن (عادت الساعة من التوقيت الصيفي ليلة 25–26 تشرين الأول).<br>
+<b>حدود الاختبار:</b> هذه بيانات تحليل لاحق لا توقعات حقيقية، والشبكات الخشنة تُضعف ذروات العواصف الرعدية؛ لذلك يختبر الرسم القواعد نفسها، لا قدرة أي نموذج على التنبؤ بالعاصفة مسبقًا.
+</footer>
+</div></body></html>

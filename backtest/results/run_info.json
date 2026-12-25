@@ -1,0 +1,27 @@
+{
+  "generated_utc": "2026-12-25T21:12:44+00:00",
+  "config_source": "built-in copy of hydra_core/config.py, commit a703f22 (2026-12-24)",
+  "thresholds": {
+    "moderate": 5.0,
+    "high": 15.0,
+    "severe": 30.0,
+    "intensity_moderate": 8.0,
+    "intensity_high": 20.0,
+    "upstream_contrast_ratio": 2.0,
+    "min_completeness": 0.9,
+    "max_plausible_mm_h": 150.0
+  },
+  "window_hours": 6,
+  "models": {
+    "ecmwf_ifs": "ECMWF IFS analysis archive (Open-Meteo), ~9 km grid, from 2017",
+    "era5": "ECMWF ERA5 reanalysis, 0.25 degree grid (~25-30 km)"
+  },
+  "api": "https://archive-api.open-meteo.com/v1/archive",
+  "elevation_api": "https://api.open-meteo.com/v1/elevation",
+  "winters": [
+    2017,
+    2024
+  ],
+  "time_zone": "Asia/Amman via built-in offset table",
+  "method": "archive rainfall used as a perfect forecast; engine re-implemented from risk_engine/assessment.py"
+}
