@@ -98,7 +98,7 @@ DEFAULT_AREA = "zarqa_main"
 @dataclass(frozen=True)
 class Thresholds:
     """Provisional thresholds (mm of effective rain). To be calibrated in the hindcast."""
-    moderate: float = 5.0
+    moderate: float = 10.0
     high: float = 15.0
     severe: float = 30.0
     intensity_moderate: float = 8.0   # mm/h, any upstream point
